@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}Connexion{% endblock %}
+{% block content %}
+<h1>Connexion</h1>
+<form method="post">{% include "accounts/_form.html" %}<button class="btn">Se connecter</button></form><p><a href="{% url 'accounts:password_reset' %}">Mot de passe oublié ?</a></p>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}Créer un compte{% endblock %}
+{% block content %}
+<h1>Créer un compte</h1>
+<form method="post">{% include "accounts/_form.html" %}<button class="btn">Créer mon compte</button></form><p>Déjà inscrit ? <a href="{% url 'accounts:login' %}">Connexion</a></p>
+{% endblock %}

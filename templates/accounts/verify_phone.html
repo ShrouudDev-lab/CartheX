@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}Vérifier mon téléphone{% endblock %}
+{% block content %}
+<h1>Vérifier mon téléphone</h1>
+<p>Un code à 6 chiffres a été envoyé au {{ user.phone }}.</p><form method="post">{% include "accounts/_form.html" %}<button class="btn">Valider</button></form><form method="post" action="{% url 'accounts:resend_code' %}">{% csrf_token %}<button class="link">Renvoyer un code</button></form>
+{% endblock %}

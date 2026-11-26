@@ -1,0 +1,44 @@
+{% extends 'dashboard/base.html' %}
+{% load carthex %}
+{% block title %}{{ target.username }}{% endblock %}
+{% block dash %}
+<div class="page-head">
+  <div><h1 class="page-title">{{ target.username }}</h1><p>{{ target.get_role_display }} · inscrit le {{ target.date_joined|date:"j F Y" }}{% if target.last_login %} · dernière connexion {{ target.last_login|timesince }}{% endif %}</p></div>
+  {% if target.is_active %}<span class="pill pill--approved">Actif</span>{% else %}<span class="pill pill--rejected">Suspendu</span>{% endif %}
+</div>
+<div class="two-col">
+  <section class="panel">
+    <h2>Fiche</h2>
+    <dl class="facts">
+      <dt>Téléphone</dt><dd>{{ target.phone|default:"—" }}{% if target.phone_verified %} <span class="tick">vérifié</span>{% endif %}</dd>
+      <dt>E-mail</dt><dd>{{ target.email|default:"—" }}</dd>
+      <dt>Ville</dt><dd>{{ target.city|default:"—" }}</dd>
+      <dt>Dossier vendeur</dt><dd>{% if target.seller_profile %}<a href="{% url 'sellers:review_detail' target.seller_profile.pk %}">{{ target.seller_profile.display_name }}</a> · {{ target.seller_profile.get_status_display }}{% else %}Aucun{% endif %}</dd>
+    </dl>
+  </section>
+  <section class="panel">
+    <h2>Actions</h2>
+    {% if can_manage %}
+    <form class="inline-form" method="post" action="{% url 'dashboard:user_role' target.pk %}">{% csrf_token %}
+      <label for="id_role">Rôle</label>{{ role_form.role }}
+      <button class="button button--ghost" type="submit">Changer le rôle</button>
+    </form>
+    <form class="inline-form" method="post" action="{% url 'dashboard:user_active' target.pk %}">{% csrf_token %}
+      {% if target.is_active %}
+      <label for="id_reason">Motif de suspension</label><input id="id_reason" type="text" name="reason" maxlength="300" required placeholder="Ex. annonces frauduleuses répétées">
+      <button class="button button--ghost button--danger" type="submit" data-confirm="Confirmer la suspension">Suspendre le compte</button>
+      {% else %}
+      <input type="hidden" name="reason" value="Réactivation">
+      <button class="button" type="submit">Réactiver le compte</button>
+      {% endif %}
+    </form>
+    <p class="muted">Un compte suspendu ne peut plus se connecter et ses annonces disparaissent du catalogue. Chaque action est inscrite au journal.</p>
+    {% else %}<p class="muted">{{ why }}</p>{% endif %}
+  </section>
+</div>
+<div class="charts section--tight">
+  <section class="panel"><h2>Annonces</h2>{% if listings %}<ul class="tracks">{% for x in listings %}<li><a class="track" href="{% url 'listings:detail' x.pk %}"><span><strong>{{ x.title }}</strong><small>{{ x.price|dt }} · {{ x.created_at|date:"j M Y" }}</small></span><span class="pill pill--l-{{ x.status }}">{{ x.get_status_display }}</span></a></li>{% endfor %}</ul>{% else %}<p class="muted">Aucune.</p>{% endif %}</section>
+  <section class="panel"><h2>Achats et ventes</h2>{% if orders or sales %}<ul class="tracks">{% for o in orders %}<li><a class="track" href="{% url 'orders:detail' o.pk %}"><span><strong>Achat · {{ o.title }}</strong><small>{{ o.reference }} · {{ o.price|dt }}</small></span>{% include 'orders/_status.html' %}</a></li>{% endfor %}{% for o in sales %}<li><a class="track" href="{% url 'orders:detail' o.pk %}"><span><strong>Vente · {{ o.title }}</strong><small>{{ o.reference }} · {{ o.price|dt }}</small></span>{% include 'orders/_status.html' %}</a></li>{% endfor %}</ul>{% else %}<p class="muted">Aucune commande.</p>{% endif %}</section>
+</div>
+{% if actions %}<section class="panel section--tight"><h2>Journal pour ce compte</h2><ol class="timeline">{% for a in actions %}<li><span class="timeline__what">{{ a.get_kind_display }}</span><span class="timeline__meta">{{ a.created_at|date:"j M Y, H:i" }} · par {{ a.actor.username }}</span>{% if a.reason %}<p class="timeline__reason">{{ a.reason }}</p>{% endif %}</li>{% endfor %}</ol></section>{% endif %}
+{% endblock %}

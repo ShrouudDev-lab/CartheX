@@ -1,0 +1,40 @@
+{% extends 'dashboard/base.html' %}
+{% load carthex %}
+{% block title %}Commandes COD{% endblock %}
+{% block dash %}
+<div class="page-head"><div><h1 class="page-title">Commandes, paiement à la livraison</h1><p>Appelez chaque acheteur : article, adresse, frais de livraison. Confirmez seulement s’il répond et accepte.</p></div></div>
+<nav class="tabs" aria-label="Statut">
+  {% for v, l in statuses %}<a href="?statut={{ v }}"{% if status == v %} aria-current="page"{% endif %}>{{ l }} <span class="count count--soft">{{ counts|get_count:v }}</span></a>{% endfor %}
+  <a href="?statut=toutes"{% if status == 'toutes' %} aria-current="page"{% endif %}>Toutes</a>
+</nav>
+{% include 'dashboard/_filters.html' with placeholder="Article, acheteur, vendeur ou téléphone" status_param=1 %}
+<div class="panel">
+  {% if page.object_list %}
+  <table class="queue">
+    <thead><tr><th scope="col">Commande</th><th scope="col">Acheteur à appeler</th><th scope="col">Livraison</th><th scope="col">Montant</th><th scope="col">Statut</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+    {% for o in page.object_list %}
+      <tr>
+        <td class="queue__name"><a href="{% url 'orders:detail' o.pk %}">{{ o.reference }}</a><small class="block">{{ o.title }} · vendeur {{ o.seller.username }}</small></td>
+        <td>{{ o.full_name }}<small class="block"><a href="tel:{{ o.phone }}">{{ o.phone }}</a></small></td>
+        <td>{{ o.city }}<small class="block">{{ o.address|truncatechars:40 }}</small></td>
+        <td>{{ o.price|dt }}</td>
+        <td>{% include 'orders/_status.html' %}<small class="block">{{ o.created_at|timesince }}</small></td>
+        <td><div class="cell-actions">
+          {% for a in o.my_actions %}
+          <form class="inline-form inline-form--row" method="post" action="{% url 'orders:action' o.pk %}">{% csrf_token %}
+            <input type="hidden" name="action" value="{{ a }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+            {% if a == 'confirm' %}<button class="button" type="submit">Confirmer</button>
+            {% elif a == 'deliver' %}<button class="button button--ghost" type="submit">Livrée</button>
+            {% elif a == 'cancel' %}<label class="visually-hidden" for="oc{{ o.pk }}">Motif</label><input id="oc{{ o.pk }}" type="text" name="reason" maxlength="300" placeholder="Motif" required><button class="button button--ghost button--danger" type="submit">Annuler</button>{% endif %}
+          </form>
+          {% endfor %}
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">Aucune commande dans cette file.</p>{% endif %}
+</div>
+{% include 'dashboard/_pager.html' %}
+{% endblock %}

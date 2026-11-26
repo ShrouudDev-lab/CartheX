@@ -1,0 +1,6 @@
+<form class="dash-filters" method="get">
+  <label class="visually-hidden" for="dq">Rechercher</label>
+  <input id="dq" type="search" name="q" value="{{ q }}" maxlength="60" placeholder="{{ placeholder|default:'Rechercher…' }}">
+  {% if status_param %}<input type="hidden" name="statut" value="{{ status }}">{% endif %}
+  <button class="button button--ghost" type="submit">Filtrer</button>
+</form>

@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% load carthex static %}
+{% block meta %}{% if listing.is_public %}<meta name="robots" content="index">{% else %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block title %}{{ listing.title }}, {{ listing.price|dt }}{% endblock %}
+{% block content %}
+<div class="wrap wrap--wide">
+  <nav class="crumbs" aria-label="Fil d’Ariane"><a href="{% url 'listings:catalogue' %}">Annonces</a> <span aria-hidden="true">›</span> <a href="{% url 'listings:catalogue' %}?categorie={{ listing.category.slug }}">{{ listing.category.name }}</a></nav>
+
+  {% if listing.status == 'hidden' %}<div class="notice notice--danger"><p>Annonce retirée par la modération{% if listing.moderation_reason %} : {{ listing.moderation_reason }}{% endif %}.</p></div>{% elif listing.status == 'archived' %}<div class="notice"><p>Vous avez retiré cette annonce : elle n’est plus visible dans le catalogue.</p></div>{% elif listing.status == 'sold' %}<div class="notice"><p>Cet article a été vendu.</p></div>{% endif %}
+
+  <div class="detail">
+    <section class="gallery" aria-label="Photos">
+      {% with first=photos.0 %}
+      <div class="gallery__main">{% if first %}<img id="gallery-main" src="{{ first.image.url }}" width="{{ first.width }}" height="{{ first.height }}" alt="{{ listing.title }}, photo 1">{% endif %}
+        {% if listing.status == 'reserved' %}<span class="badge badge--reserved">Réservé</span>{% endif %}</div>
+      {% endwith %}
+      {% if photos|length > 1 %}
+      <ul class="gallery__thumbs">
+        {% for p in photos %}<li><a href="{{ p.image.url }}" data-gallery="{{ p.image.url }}" data-w="{{ p.width }}" data-h="{{ p.height }}"{% if forloop.first %} aria-current="true"{% endif %}><img src="{{ p.thumb.url }}" width="160" height="120" alt="Photo {{ forloop.counter }}" loading="lazy"></a></li>{% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+
+    <section class="buybox" aria-labelledby="title">
+      <p class="buybox__cat">{{ listing.category.name }}</p>
+      <h1 id="title" class="buybox__title">{{ listing.title }}</h1>
+      <p class="buybox__price">{{ listing.price|dt }}</p>
+      <ul class="facts-inline">
+        <li>{{ listing.get_condition_display }}</li>
+        <li>{{ listing.city }}</li>
+        <li>Publié le {{ listing.created_at|date:"j F Y" }}</li>
+      </ul>
+
+      <div class="buybox__actions">
+        {% if owner %}
+          {% if listing.editable %}<a class="button" href="{% url 'listings:edit' listing.pk %}">Modifier l’annonce</a>
+          <form method="post" action="{% url 'listings:archive' listing.pk %}">{% csrf_token %}<button class="button button--ghost" type="submit">Retirer du catalogue</button></form>
+          {% elif listing.status == 'reserved' %}<a class="button" href="{% url 'orders:sales' %}">Voir la réservation</a>
+          {% elif listing.status == 'archived' %}<form method="post" action="{% url 'listings:republish' listing.pk %}">{% csrf_token %}<button class="button" type="submit">Remettre en vente</button></form>{% endif %}
+        {% elif my_order %}
+          <a class="button" href="{% url 'orders:detail' my_order.pk %}">Suivre ma commande {{ my_order.reference }}</a>
+        {% elif listing.can_be_ordered %}
+          <a class="button button--big" href="{% url 'orders:reserve' listing.pk %}">Réserver, payer à la livraison</a>
+        {% elif listing.status == 'reserved' %}
+          <p class="muted">Un acheteur a réservé cet article. Ajoutez-le à vos favoris : s’il redevient disponible, il réapparaît dans votre accueil.</p>
+        {% endif %}
+        {% if user.is_authenticated and not owner and listing.is_public %}
+        <form method="post" action="{% url 'listings:like' listing.pk %}">{% csrf_token %}
+          <button class="button button--ghost like-wide{% if liked %} is-on{% endif %}" type="submit" aria-pressed="{% if liked %}true{% else %}false{% endif %}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg>
+            {% if liked %}Dans mes favoris{% else %}J’aime{% endif %}{% if like_count %} · {{ like_count }}{% endif %}
+          </button>
+        </form>
+        {% elif not user.is_authenticated %}
+          <p class="muted"><a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Connectez-vous</a> pour réserver, aimer ou poser une question.</p>
+        {% endif %}
+      </div>
+
+      <ul class="assure">
+        <li>Vous payez au livreur, à la réception</li>
+        <li>Un agent CartheX vous appelle pour confirmer</li>
+        <li>Identité du vendeur contrôlée</li>
+      </ul>
+
+      <a class="seller-card" href="{% url 'sellers:profile' listing.seller.username %}">
+        <span class="seller-card__avatar" aria-hidden="true">{{ listing.seller.seller_profile.display_name|slice:":1"|upper }}</span>
+        <span>
+          <strong>{{ listing.seller.seller_profile.display_name }}</strong>
+          <span class="seller-card__meta"><span class="tick">Vendeur vérifié</span>{% if rating.count %} · <span class="stars" aria-label="Note {{ rating.avg|stars }} sur 5">{% star_row rating.avg %}</span> {{ rating.avg|stars }} ({{ rating.count }} avis){% else %} · Nouveau vendeur{% endif %}</span>
+        </span>
+      </a>
+    </section>
+  </div>
+
+  <div class="detail-lower">
+    <section class="panel" aria-labelledby="desc">
+      <h2 id="desc">Description</h2>
+      <p class="prose">{{ listing.description|linebreaksbr }}</p>
+    </section>
+
+    <section class="panel" id="commentaires" aria-labelledby="com">
+      <h2 id="com">Questions et commentaires <span class="count count--soft">{{ comments|length }}</span></h2>
+      {% if comments %}
+      <ul class="comments">
+        {% for c in comments %}
+        <li class="comment{% if c.author_id == listing.seller_id %} comment--seller{% endif %}{% if c.hidden %} comment--hidden{% endif %}">
+          <span class="comment__avatar" aria-hidden="true">{{ c.author.username|slice:":1"|upper }}</span>
+          <div class="comment__body">
+            <p class="comment__who"><strong>{% if c.author_id == listing.seller_id %}{{ listing.seller.seller_profile.display_name }}{% else %}{{ c.author.username }}{% endif %}</strong>
+              {% if c.author_id == listing.seller_id %}<span class="tag">Vendeur</span>{% endif %}
+              <time datetime="{{ c.created_at|date:'c' }}">{{ c.created_at|timesince }}</time></p>
+            {% if c.hidden %}<p class="muted">Masqué par la modération : {{ c.hidden_reason }}</p>{% endif %}
+            <p>{{ c.body|linebreaksbr }}</p>
+            {% if c.author_id == user.pk %}<form method="post" action="{% url 'listings:comment_delete' c.pk %}">{% csrf_token %}<button class="link-button link-button--small" type="submit">Supprimer</button></form>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted">Pas encore de question. Soyez le premier à en poser une.</p>{% endif %}
+      {% if user.is_authenticated and listing.is_public %}
+        {% if user.phone_verified or owner %}
+        <form class="form comment-form" method="post" action="{% url 'listings:comment' listing.pk %}">
+          {% include 'accounts/_form.html' with form=comment_form %}
+          <div><button class="button" type="submit">{% if owner %}Répondre{% else %}Publier{% endif %}</button></div>
+        </form>
+        {% else %}<p class="muted"><a href="{% url 'accounts:verify_phone' %}">Vérifiez votre téléphone</a> pour commenter.</p>{% endif %}
+      {% endif %}
+    </section>
+  </div>
+
+  {% if similar %}
+  <section class="section" aria-labelledby="sim">
+    <div class="section-head"><h2 id="sim">Dans la même catégorie</h2><a href="{% url 'listings:catalogue' %}?categorie={{ listing.category.slug }}">Tout voir</a></div>
+    {% include 'listings/_grid.html' with items=similar liked=similar_liked %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

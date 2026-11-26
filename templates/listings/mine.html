@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% load carthex %}
+{% block title %}Mes annonces{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Mes annonces</h1>
+      <p>{{ counts.active }} en vente · {{ counts.reserved }} réservée{{ counts.reserved|pluralize }} · {{ counts.sold }} vendue{{ counts.sold|pluralize }}</p>
+    </div>
+    {% if user.is_verified_seller %}<a class="button" href="{% url 'listings:create' %}">Publier une annonce</a>{% endif %}
+  </div>
+  {% if listings %}
+  <div class="panel">
+    <table class="queue queue--media">
+      <thead><tr><th scope="col">Article</th><th scope="col">Prix</th><th scope="col">Statut</th><th scope="col">Intérêt</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for x in listings %}
+        <tr>
+          <td class="queue__name"><a class="row-item" href="{% url 'listings:detail' x.pk %}">{% with p=x.photos.all.0 %}{% if p %}<img src="{{ p.thumb.url }}" width="64" height="48" alt="">{% endif %}{% endwith %}<span>{{ x.title }}<small>{{ x.category.name }} · {{ x.city }}</small></span></a></td>
+          <td>{{ x.price|dt }}</td>
+          <td><span class="pill pill--l-{{ x.status }}">{{ x.get_status_display }}</span></td>
+          <td>{{ x.like_total }} j’aime · {{ x.comment_total }} question{{ x.comment_total|pluralize }}</td>
+          <td>{% if x.editable %}<a class="button button--ghost" href="{% url 'listings:edit' x.pk %}">Modifier</a>{% elif x.status == 'archived' %}<form method="post" action="{% url 'listings:republish' x.pk %}">{% csrf_token %}<button class="button button--ghost" type="submit">Remettre en vente</button></form>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <h2>Aucune annonce pour l’instant</h2>
+    {% if user.is_verified_seller %}<p>Photographiez l’article à la lumière du jour, fixez un prix juste, et publiez.</p><a class="button" href="{% url 'listings:create' %}">Publier ma première annonce</a>
+    {% else %}<p>Pour vendre, faites d’abord vérifier votre identité.</p><a class="button" href="{% url 'sellers:apply' %}">Devenir vendeur vérifié</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

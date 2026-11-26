@@ -1,10 +1,10 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static carthex %}
 {% block title %}La marketplace tunisienne des vendeurs vérifiés{% endblock %}
 {% block head_extra %}<link rel="preload" href="{% static 'img/brand/emblem-poster.webp' %}" as="image">
   <script type="module" src="{% static 'js/emblem3d.js' %}"></script>{% endblock %}
 {% block content %}
-<section class="hero{% if user.is_authenticated %} hero--fill{% endif %}" aria-labelledby="hero-title">
+<section class="hero{% if user.is_authenticated %} hero--member{% endif %}" aria-labelledby="hero-title">
   <div class="hero__inner">
     <div class="hero__copy">
       {% if not user.is_authenticated %}
@@ -17,7 +17,7 @@
           <p class="hero__text">Partout en Tunisie, chaque vendeur fait contrôler son identité avant de publier une annonce. Vous réservez l’article et vous payez à la livraison, sans avance.</p>
           <div class="actions">
             <a class="button" href="{% url 'accounts:register' %}">Créer un compte</a>
-            <a class="button button--ghost" href="{% url 'accounts:login' %}">Se connecter</a>
+            <a class="button button--ghost" href="{% url 'listings:catalogue' %}">Voir les annonces</a>
           </div>
           <ul class="proof" aria-label="Nos garanties">
             <li>Identité des vendeurs vérifiée</li>
@@ -31,16 +31,16 @@
         </h1>
         <div class="hero__fade">
           {% if not user.phone %}
-            <p class="hero__text">Compte d’administration, sans téléphone. Les dossiers vendeurs vous attendent dans la revue.</p>
-            {% if user.is_reviewer %}<div class="actions"><a class="button" href="{% url 'sellers:review_list' %}">Ouvrir la revue vendeurs</a></div>{% endif %}
+            <p class="hero__text">Compte d’administration, sans téléphone. Les dossiers vendeurs, les commandes à confirmer et la modération vous attendent dans le tableau de bord.</p>
+            <div class="actions">{% if user.has_dashboard %}<a class="button" href="{% url 'dashboard:overview' %}">Ouvrir le tableau de bord</a>{% endif %}{% if user.is_reviewer %}<a class="button button--ghost" href="{% url 'sellers:review_list' %}">Revue vendeurs</a>{% endif %}</div>
           {% else %}
             {% with sp=user.seller_profile %}
             {% if not user.phone_verified %}
               <p class="hero__text">Il reste une étape pour pouvoir commander : confirmer votre numéro avec le code reçu par SMS.</p>
               <div class="actions"><a class="button" href="{% url 'accounts:verify_phone' %}">Entrer mon code SMS</a></div>
             {% elif sp.is_verified %}
-              <p class="hero__text">Votre identité est vérifiée. Les acheteurs voient le badge « Vendeur vérifié » sur votre page. La publication d’annonces arrive bientôt.</p>
-              <div class="actions"><a class="button" href="{% url 'sellers:profile' user.username %}">Voir ma page publique</a></div>
+              <p class="hero__text">Vendeur vérifié : vos annonces portent le badge. {% if stats.sales_pending %}Vous avez {{ stats.sales_pending }} vente{{ stats.sales_pending|pluralize }} en cours.{% else %}Publiez un article, il est en ligne tout de suite.{% endif %}</p>
+              <div class="actions"><a class="button" href="{% url 'listings:create' %}">Publier une annonce</a><a class="button button--ghost" href="{% url 'sellers:profile' user.username %}">Voir ma page publique</a></div>
             {% elif sp %}
               <p class="hero__text">
                 {% if sp.status == 'pending' %}Votre dossier vendeur est entre les mains d’un modérateur. Vous recevrez sa décision rapidement.
@@ -49,8 +49,8 @@
               </p>
               <div class="actions"><a class="button" href="{% url 'sellers:status' %}">Voir mon dossier vendeur</a></div>
             {% else %}
-              <p class="hero__text">Votre compte est prêt pour acheter. Pour vendre, faites vérifier votre identité : il suffit de deux photos de votre carte.</p>
-              <div class="actions"><a class="button" href="{% url 'sellers:apply' %}">Devenir vendeur vérifié</a></div>
+              <p class="hero__text">Votre compte est prêt pour acheter : réservez, payez à la livraison. Pour vendre, faites vérifier votre identité avec deux photos de votre carte.</p>
+              <div class="actions"><a class="button" href="{% url 'listings:catalogue' %}">Parcourir les annonces</a><a class="button button--ghost" href="{% url 'sellers:apply' %}">Devenir vendeur vérifié</a></div>
             {% endif %}
             <ol class="rail" aria-label="Votre progression">
               <li class="rail__item is-done"><strong>Compte créé</strong>Inscription terminée</li>
@@ -72,7 +72,88 @@
   </div>
 </section>
 
+{% if user.is_authenticated %}
+<div class="feed">
+  <div class="wrap wrap--wide">
+    <form class="searchbar" method="get" action="{% url 'listings:catalogue' %}" role="search">
+      <label class="visually-hidden" for="home-q">Rechercher une annonce</label>
+      <input id="home-q" type="search" name="q" maxlength="80" placeholder="Que cherchez-vous ? Téléphone, vélo, canapé…">
+      <button class="button" type="submit">Rechercher</button>
+    </form>
+
+    <ul class="quick" aria-label="Raccourcis">
+      <li><a href="{% url 'orders:mine' %}"><strong>{{ stats.orders }}</strong><span>Commande{{ stats.orders|pluralize }} en cours</span></a></li>
+      <li><a href="{% url 'listings:favorites' %}"><strong>{{ stats.favorites }}</strong><span>Favori{{ stats.favorites|pluralize }}</span></a></li>
+      {% if seller %}
+      <li><a href="{% url 'listings:mine' %}"><strong>{{ stats.listings }}</strong><span>Annonce{{ stats.listings|pluralize }} en ligne</span></a></li>
+      <li><a href="{% url 'orders:sales' %}"><strong>{{ stats.sales_pending }}</strong><span>Vente{{ stats.sales_pending|pluralize }} à traiter</span></a></li>
+      {% else %}
+      <li><a href="{% url 'space' %}"><strong>→</strong><span>Mon espace</span></a></li>
+      {% endif %}
+    </ul>
+
+    {% if to_review %}<div class="notice notice--mint"><p>Vous avez {{ to_review }} commande{{ to_review|pluralize }} livrée{{ to_review|pluralize }} sans avis. <a href="{% url 'orders:mine' %}">Notez le vendeur</a> pour aider les autres acheteurs.</p></div>{% endif %}
+
+    {% if open_orders %}
+    <section class="section section--tight" aria-labelledby="track">
+      <div class="section-head"><h2 id="track">Vos commandes en cours</h2><a href="{% url 'orders:mine' %}">Tout voir</a></div>
+      <ul class="tracks">
+        {% for o in open_orders %}<li><a class="track" href="{% url 'orders:detail' o.pk %}"><span><strong>{{ o.title }}</strong><small>{{ o.reference }}</small></span>{% include 'orders/_status.html' %}</a></li>{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <nav class="chips chips--home" aria-label="Catégories">
+      {% for c in categories %}<a class="chip" href="{% url 'listings:catalogue' %}?categorie={{ c.slug }}">{{ c.name }}</a>{% endfor %}
+    </nav>
+
+    <section class="section section--tight" aria-labelledby="new">
+      <div class="section-head"><h2 id="new">Nouveautés</h2><a href="{% url 'listings:catalogue' %}">Toutes les annonces</a></div>
+      {% if latest %}{% include 'listings/_grid.html' with items=latest %}
+      {% else %}<p class="muted">Les premières annonces arrivent : les vendeurs vérifiés publient en ce moment.</p>{% endif %}
+    </section>
+
+    {% if nearby %}
+    <section class="section" aria-labelledby="near">
+      <div class="section-head"><h2 id="near">Près de chez vous, à {{ city }}</h2><a href="{% url 'listings:catalogue' %}?ville={{ city|urlencode }}">Voir tout {{ city }}</a></div>
+      {% include 'listings/_grid.html' with items=nearby %}
+    </section>
+    {% endif %}
+
+    {% if popular %}
+    <section class="section" aria-labelledby="pop">
+      <div class="section-head"><h2 id="pop">Les plus aimées</h2><a href="{% url 'listings:catalogue' %}?tri=popular">Classement</a></div>
+      {% include 'listings/_grid.html' with items=popular %}
+    </section>
+    {% endif %}
+
+    <div class="feed__split section">
+      {% if favorites %}
+      <section aria-labelledby="fav">
+        <div class="section-head"><h2 id="fav">Vos favoris</h2><a href="{% url 'listings:favorites' %}">Tous</a></div>
+        <ul class="minis">{% for x in favorites %}<li><a class="mini" href="{% url 'listings:detail' x.pk %}">{% with p=x.photos.all.0 %}{% if p %}<img src="{{ p.thumb.url }}" width="96" height="72" alt="" loading="lazy">{% endif %}{% endwith %}<span><strong>{{ x.title }}</strong><small>{{ x.price|dt }}{% if x.status == 'reserved' %} · réservé{% endif %}</small></span></a></li>{% endfor %}</ul>
+      </section>
+      {% endif %}
+      {% if questions %}
+      <section aria-labelledby="qs">
+        <div class="section-head"><h2 id="qs">Questions sur vos annonces</h2></div>
+        <ul class="minis">{% for c in questions %}<li><a class="mini mini--text" href="{% url 'listings:detail' c.listing_id %}#commentaires"><span><strong>{{ c.author.username }} · {{ c.listing.title }}</strong><small>« {{ c.body|truncatechars:90 }} » · {{ c.created_at|timesince }}</small></span></a></li>{% endfor %}</ul>
+      </section>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
 {% if not user.is_authenticated %}
+{% if latest %}
+<section class="feed" aria-labelledby="latest">
+  <div class="wrap wrap--wide">
+    <div class="section-head"><h2 id="latest" class="section-title">Dernières annonces</h2><a href="{% url 'listings:catalogue' %}">Toutes les annonces</a></div>
+    {% include 'listings/_grid.html' with items=latest %}
+  </div>
+</section>
+{% endif %}
 <section class="band" aria-labelledby="how">
   <div class="wrap">
     <h2 id="how" class="section-title">Comment CartheX protège chaque achat</h2>

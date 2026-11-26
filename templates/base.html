@@ -25,10 +25,13 @@
     </a>
     {% with view=request.resolver_match.view_name %}
     <nav class="nav" aria-label="Navigation principale">
+      <a href="{% url 'listings:catalogue' %}"{% if view == 'listings:catalogue' or view == 'listings:detail' %} aria-current="page"{% endif %}>Annonces</a>
       {% if user.is_authenticated %}
         {% if user.phone and not user.phone_verified %}<a class="nav__alert" href="{% url 'accounts:verify_phone' %}">Vérifier mon téléphone</a>{% endif %}
-        {% if user.is_reviewer %}<a href="{% url 'sellers:review_list' %}"{% if view == 'sellers:review_list' or view == 'sellers:review_detail' %} aria-current="page"{% endif %}>Revue vendeurs</a>{% endif %}
-        {% if user.seller_profile %}<a href="{% url 'sellers:status' %}"{% if view == 'sellers:status' %} aria-current="page"{% endif %}>Mon dossier vendeur</a>{% endif %}
+        <a href="{% url 'orders:mine' %}"{% if view == 'orders:mine' or view == 'orders:detail' %} aria-current="page"{% endif %}>Commandes{% if nav_open_orders %} <span class="count">{{ nav_open_orders }}</span>{% endif %}</a>
+        <a href="{% url 'space' %}"{% if view == 'space' or view == 'listings:mine' or view == 'listings:favorites' or view == 'orders:sales' or view == 'sellers:status' %} aria-current="page"{% endif %}>Mon espace{% if nav_new_sales %} <span class="count" title="Nouvelles ventes">{{ nav_new_sales }}</span>{% endif %}</a>
+        {% if user.has_dashboard %}<a href="{% url 'dashboard:overview' %}"{% if view|slice:":10" == 'dashboard:' or view == 'sellers:review_list' or view == 'sellers:review_detail' %} aria-current="page"{% endif %}>Tableau de bord</a>{% endif %}
+        {% if user.is_verified_seller %}<a class="nav__cta" href="{% url 'listings:create' %}">Publier</a>{% endif %}
         <span class="nav__who">{{ user.username }}</span>
         <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="nav__button" type="submit">Se déconnecter</button></form>
       {% else %}

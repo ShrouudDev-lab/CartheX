@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="dash">
+  <aside class="dash__side" aria-label="Tableau de bord">
+    <p class="dash__role">{% if user.is_superuser %}Super-administrateur{% else %}{{ user.get_role_display }}{% endif %}</p>
+    <nav class="dash__nav">
+      <a href="{% url 'dashboard:overview' %}"{% if section == 'overview' %} aria-current="page"{% endif %}>Vue d’ensemble</a>
+      {% if user.is_reviewer %}
+      <a href="{% url 'dashboard:sellers' %}"{% if section == 'sellers' %} aria-current="page"{% endif %}>Dossiers vendeurs{% if dash_pending_sellers %} <span class="count">{{ dash_pending_sellers }}</span>{% endif %}</a>
+      <a href="{% url 'dashboard:listings' %}"{% if section == 'listings' %} aria-current="page"{% endif %}>Annonces</a>
+      <a href="{% url 'dashboard:comments' %}"{% if section == 'comments' %} aria-current="page"{% endif %}>Commentaires et avis</a>
+      {% endif %}
+      {% if user.can_handle_orders %}<a href="{% url 'dashboard:orders' %}"{% if section == 'orders' %} aria-current="page"{% endif %}>Commandes COD{% if dash_pending_orders %} <span class="count">{{ dash_pending_orders }}</span>{% endif %}</a>{% endif %}
+      {% if user.is_admin %}
+      <a href="{% url 'dashboard:users' %}"{% if section == 'users' %} aria-current="page"{% endif %}>Utilisateurs</a>
+      <a href="{% url 'dashboard:journal' %}"{% if section == 'journal' %} aria-current="page"{% endif %}>Journal</a>
+      {% endif %}
+    </nav>
+  </aside>
+  <div class="dash__main">
+    {% block dash %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

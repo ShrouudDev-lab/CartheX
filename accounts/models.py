@@ -97,6 +97,25 @@ class User(AbstractUser):
     def is_staff_member(self) -> bool:
         return self.role in {self.Role.AGENT, self.Role.MODERATOR, self.Role.ADMIN}
 
+    @property
+    def is_admin(self) -> bool:
+        # Manages accounts and roles in the dashboard.
+        return self.is_active and (self.is_superuser or self.role == self.Role.ADMIN)
+
+    @property
+    def can_handle_orders(self) -> bool:
+        # COD agents call buyers to confirm orders; admins can too.
+        return self.is_active and (self.is_superuser or self.role in {self.Role.AGENT, self.Role.ADMIN})
+
+    @property
+    def has_dashboard(self) -> bool:
+        return self.is_active and (self.is_superuser or self.is_staff_member)
+
+    @property
+    def is_verified_seller(self) -> bool:
+        profile = getattr(self, 'seller_profile', None)
+        return bool(self.is_active and profile and profile.is_verified)
+
 
 class PhoneVerification(models.Model):
     """A 6-digit SMS code. Only a hash is stored, never the code itself."""

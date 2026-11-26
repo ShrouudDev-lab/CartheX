@@ -52,6 +52,9 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "accounts",
     "sellers",
+    "listings",
+    "orders",
+    "dashboard",
 ]
 
 MIDDLEWARE = [
@@ -78,6 +81,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "listings.context_processors.nav",
             ],
         },
     },
@@ -158,6 +162,11 @@ LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'home'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
+# Public listing photos (re-encoded on upload). In production nginx serves MEDIA_ROOT at MEDIA_URL.
+MEDIA_URL = '/media/'
+MEDIA_ROOT = Path(os.environ.get('MEDIA_ROOT', BASE_DIR / 'media'))
+SERVE_MEDIA = DEBUG or os.environ.get('DJANGO_SERVE_MEDIA') == '1'  # dev convenience only
+
 # ---------------------------------------------------------------- security
 AUTHENTICATION_BACKENDS = ['accounts.security.ThrottledModelBackend']
 ADMIN_URL = os.environ.get('DJANGO_ADMIN_URL', 'admin/').strip('/') + '/'
@@ -189,10 +198,10 @@ SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin'
 X_FRAME_OPTIONS = 'DENY'
 
-MAX_REQUEST_BYTES = 12 * 1024 * 1024
+MAX_REQUEST_BYTES = 22 * 1024 * 1024           # 5 listing photos of 4 MB + form fields
 DATA_UPLOAD_MAX_MEMORY_SIZE = 1 * 1024 * 1024  # non-file form data
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 200
-DATA_UPLOAD_MAX_NUMBER_FILES = 4
+DATA_UPLOAD_MAX_NUMBER_FILES = 5
 
 SECURITY_CONTACT = os.environ.get('SECURITY_CONTACT', 'mailto:security@carthex.tn')
 SECURITY_TXT_EXPIRES = os.environ.get('SECURITY_TXT_EXPIRES', '2027-11-30T23:00:00.000Z')
@@ -236,3 +245,16 @@ ID_DOC_MAX_PIXELS = 40_000_000  # refuse "decompression bomb" images
 ID_DOC_RETENTION_DAYS = 30
 # A file sent back for corrections keeps its documents this long; then they are purged too.
 ID_DOC_CORRECTION_DAYS = 30
+
+# Listings (E3)
+LISTING_MAX_PHOTOS = 5
+LISTING_PHOTO_MAX_BYTES = 4 * 1024 * 1024
+LISTING_PHOTO_MAX_PIXELS = 40_000_000
+LISTING_PHOTO_MAX_SIDE = 1600   # stored size; a 640px thumbnail is made for cards
+LISTING_LIMITS = {'per_user_day': 20}
+COMMENT_LIMITS = {'per_user_10min': 10}
+LIKE_LIMITS = {'per_user_hour': 120}
+
+# Orders (E4): reservation of the single unit, cash on delivery
+ORDER_MAX_OPEN_PER_BUYER = 5
+ORDER_LIMITS = {'per_user_day': 10}

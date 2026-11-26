@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% load carthex %}
+{% block title %}{% if mode == 'seller' %}Mes ventes{% else %}Mes commandes{% endif %}{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{% if mode == 'seller' %}Mes ventes{% else %}Mes commandes{% endif %}</h1>
+      <p>{% if mode == 'seller' %}Les articles que des acheteurs ont réservés chez vous. Préparez l’envoi dès que la commande est confirmée.{% else %}Paiement à la livraison : vous ne payez qu’en recevant l’article.{% endif %}</p>
+    </div>
+    <nav class="tabs" aria-label="Commandes">
+      <a href="{% url 'orders:mine' %}"{% if mode == 'buyer' %} aria-current="page"{% endif %}>Achats</a>
+      <a href="{% url 'orders:sales' %}"{% if mode == 'seller' %} aria-current="page"{% endif %}>Ventes</a>
+    </nav>
+  </div>
+  {% if orders %}
+  <div class="panel">
+    <table class="queue queue--media">
+      <thead><tr><th scope="col">Article</th><th scope="col">{% if mode == 'seller' %}Acheteur{% else %}Vendeur{% endif %}</th><th scope="col">Montant</th><th scope="col">Statut</th><th scope="col"><span class="visually-hidden">Ouvrir</span></th></tr></thead>
+      <tbody>
+      {% for o in orders %}
+      <tr>
+        <td class="queue__name"><span class="row-item">{% with p=o.listing.photos.all.0 %}{% if p %}<img src="{{ p.thumb.url }}" width="64" height="48" alt="">{% endif %}{% endwith %}<span>{{ o.title }}<small>{{ o.reference }} · {{ o.created_at|date:"j M Y" }}</small></span></span></td>
+        <td>{% if mode == 'seller' %}{{ o.buyer.username }} · {{ o.city }}{% else %}{{ o.seller.seller_profile.display_name }}{% endif %}</td>
+        <td>{{ o.price|dt }}</td>
+        <td>{% include 'orders/_status.html' %}</td>
+        <td><a class="button button--ghost" href="{% url 'orders:detail' o.pk %}">Ouvrir<span class="visually-hidden"> {{ o.reference }}</span></a></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <h2>{% if mode == 'seller' %}Pas encore de vente{% else %}Pas encore de commande{% endif %}</h2>
+    <p>{% if mode == 'seller' %}Quand un acheteur réserve un de vos articles, il apparaît ici.{% else %}Trouvez un article et réservez-le : vous payez seulement à la livraison.{% endif %}</p>
+    <a class="button" href="{% if mode == 'seller' %}{% url 'listings:mine' %}{% else %}{% url 'listings:catalogue' %}{% endif %}">{% if mode == 'seller' %}Mes annonces{% else %}Parcourir les annonces{% endif %}</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

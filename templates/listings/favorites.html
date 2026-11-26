@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Mes favoris{% endblock %}
+{% block content %}
+<div class="wrap wrap--wide">
+  <div class="page-head"><div><h1 class="page-title">Mes favoris</h1><p>Les articles que vous avez aimés. Un article réservé peut redevenir disponible.</p></div></div>
+  {% if listings %}{% include 'listings/_grid.html' with items=listings %}
+  {% else %}<div class="empty"><h2>Pas encore de favori</h2><p>Touchez le cœur sur une annonce pour la retrouver ici.</p><a class="button" href="{% url 'listings:catalogue' %}">Parcourir les annonces</a></div>{% endif %}
+</div>
+{% endblock %}

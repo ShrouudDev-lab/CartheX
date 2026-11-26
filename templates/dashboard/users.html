@@ -1,0 +1,40 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Utilisateurs{% endblock %}
+{% block dash %}
+<div class="page-head"><div><h1 class="page-title">Utilisateurs</h1><p>{{ page.paginator.count }} compte{{ page.paginator.count|pluralize }}. Rôles, suspension et historique de chaque membre.</p></div></div>
+<form class="dash-filters" method="get">
+  <label class="visually-hidden" for="uq">Rechercher</label>
+  <input id="uq" type="search" name="q" value="{{ q }}" maxlength="60" placeholder="Identifiant, téléphone ou e-mail">
+  <label class="visually-hidden" for="ur">Rôle</label>
+  <select id="ur" name="role"><option value="">Tous les rôles</option>{% for v, l in roles %}<option value="{{ v }}"{% if role == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <label class="visually-hidden" for="ue">État</label>
+  <select id="ue" name="etat">
+    <option value="">Tous les comptes</option>
+    <option value="vendeur"{% if state == 'vendeur' %} selected{% endif %}>Vendeurs vérifiés</option>
+    <option value="non_verifie"{% if state == 'non_verifie' %} selected{% endif %}>Téléphone non vérifié</option>
+    <option value="suspendu"{% if state == 'suspendu' %} selected{% endif %}>Suspendus</option>
+  </select>
+  <button class="button button--ghost" type="submit">Filtrer</button>
+</form>
+<div class="panel">
+  {% if page.object_list %}
+  <table class="queue">
+    <thead><tr><th scope="col">Compte</th><th scope="col">Téléphone</th><th scope="col">Rôle</th><th scope="col">Vendeur</th><th scope="col">Activité</th><th scope="col">Inscrit</th><th scope="col"><span class="visually-hidden">Ouvrir</span></th></tr></thead>
+    <tbody>
+    {% for u in page.object_list %}
+      <tr{% if not u.is_active %} class="is-muted"{% endif %}>
+        <td class="queue__name">{{ u.username }}{% if u.is_superuser %} <span class="tag">super</span>{% endif %}{% if not u.is_active %} <span class="tag tag--danger">suspendu</span>{% endif %}</td>
+        <td>{{ u.phone|default:"—" }}{% if u.phone_verified %} <span class="tick" title="vérifié"><span class="visually-hidden">vérifié</span></span>{% endif %}</td>
+        <td>{{ u.get_role_display }}</td>
+        <td>{% if u.seller_profile %}<span class="pill pill--{{ u.seller_profile.status }}">{{ u.seller_profile.get_status_display }}</span>{% else %}—{% endif %}</td>
+        <td>{{ u.n_listings }} annonce{{ u.n_listings|pluralize }} · {{ u.n_orders }} achat{{ u.n_orders|pluralize }}</td>
+        <td>{{ u.date_joined|date:"j M Y" }}</td>
+        <td><a class="button button--ghost" href="{% url 'dashboard:user' u.pk %}">Gérer<span class="visually-hidden"> {{ u.username }}</span></a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">Aucun compte ne correspond.</p>{% endif %}
+</div>
+{% include 'dashboard/_pager.html' %}
+{% endblock %}

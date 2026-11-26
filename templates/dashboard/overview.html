@@ -1,0 +1,53 @@
+{% extends 'dashboard/base.html' %}
+{% load carthex %}
+{% block title %}Tableau de bord{% endblock %}
+{% block dash %}
+<div class="page-head">
+  <div><h1 class="page-title">Tableau de bord</h1><p>CartheX aujourd’hui, {% now "j F Y" %}.</p></div>
+</div>
+
+<ul class="tiles tiles--kpi">
+  <li class="tile"><span class="tile__label">Membres actifs</span><span class="tile__n">{{ kpis.members }}</span><span class="tile__sub">+{{ kpis.members_week }} cette semaine · {{ kpis.phones }} téléphones vérifiés</span></li>
+  <li class="tile"><span class="tile__label">Vendeurs vérifiés</span><span class="tile__n">{{ kpis.sellers }}</span><span class="tile__sub">{% if kpis.sellers_pending %}<a href="{% url 'dashboard:sellers' %}">{{ kpis.sellers_pending }} dossier{{ kpis.sellers_pending|pluralize }} à examiner</a>{% else %}Aucun dossier en attente{% endif %}</span></li>
+  <li class="tile"><span class="tile__label">Annonces en ligne</span><span class="tile__n">{{ kpis.listings }}</span><span class="tile__sub">+{{ kpis.listings_week }} cette semaine</span></li>
+  <li class="tile"><span class="tile__label">Commandes ouvertes</span><span class="tile__n">{{ kpis.orders_open }}</span><span class="tile__sub">{% if kpis.orders_pending %}{{ kpis.orders_pending }} à confirmer par téléphone{% else %}Rien à confirmer{% endif %}</span></li>
+  <li class="tile"><span class="tile__label">Livrées ce mois</span><span class="tile__n">{{ kpis.delivered_month }}</span><span class="tile__sub">{{ kpis.gmv_month|dt }} encaissés à la livraison</span></li>
+  <li class="tile"><span class="tile__label">Commentaires</span><span class="tile__n">{{ kpis.comments_week }}</span><span class="tile__sub">sur les 7 derniers jours</span></li>
+</ul>
+
+<div class="charts">
+  <div class="panel">{% include 'dashboard/_chart.html' with c=signups title="Inscriptions par jour" %}</div>
+  <div class="panel">{% include 'dashboard/_chart.html' with c=orders_chart title="Commandes par jour" %}</div>
+</div>
+
+<div class="two-col section--tight">
+  {% if user.is_reviewer %}
+  <section class="panel">
+    <div class="section-head"><h2>Dossiers vendeurs à examiner</h2><a href="{% url 'dashboard:sellers' %}">Tous</a></div>
+    {% if pending_sellers %}<ul class="tracks">{% for p in pending_sellers %}<li><a class="track" href="{% url 'sellers:review_detail' p.pk %}"><span><strong>{{ p.display_name }}</strong><small>{{ p.user.username }} · envoyé {{ p.updated_at|timesince }}</small></span><span class="pill pill--pending">À examiner</span></a></li>{% endfor %}</ul>
+    {% else %}<p class="muted">File vide.</p>{% endif %}
+  </section>
+  {% endif %}
+  {% if user.can_handle_orders %}
+  <section class="panel">
+    <div class="section-head"><h2>Commandes à confirmer</h2><a href="{% url 'dashboard:orders' %}">File COD</a></div>
+    {% if pending_orders %}<ul class="tracks">{% for o in pending_orders %}<li><a class="track" href="{% url 'orders:detail' o.pk %}"><span><strong>{{ o.title }}</strong><small>{{ o.reference }} · {{ o.buyer.username }} · {{ o.city }} · {{ o.price|dt }}</small></span><span class="pill pill--o-pending">Appeler</span></a></li>{% endfor %}</ul>
+    {% else %}<p class="muted">Aucune commande en attente.</p>{% endif %}
+  </section>
+  {% endif %}
+  {% if user.is_reviewer %}
+  <section class="panel">
+    <div class="section-head"><h2>Derniers commentaires</h2><a href="{% url 'dashboard:comments' %}">Modérer</a></div>
+    {% if recent_comments %}<ul class="tracks">{% for c in recent_comments %}<li><a class="track" href="{% url 'listings:detail' c.listing_id %}#commentaires"><span><strong>{{ c.author.username }} · {{ c.listing.title }}</strong><small>« {{ c.body|truncatechars:70 }} »</small></span>{% if c.hidden %}<span class="pill pill--rejected">Masqué</span>{% endif %}</a></li>{% endfor %}</ul>
+    {% else %}<p class="muted">Aucun commentaire.</p>{% endif %}
+  </section>
+  {% endif %}
+  {% if user.is_admin %}
+  <section class="panel">
+    <div class="section-head"><h2>Journal de modération</h2><a href="{% url 'dashboard:journal' %}">Tout</a></div>
+    {% if journal %}<ol class="timeline">{% for a in journal %}<li><span class="timeline__what">{{ a.get_kind_display }}</span><span class="timeline__meta">{{ a.target }} · {{ a.actor.username }} · {{ a.created_at|timesince }}</span></li>{% endfor %}</ol>
+    {% else %}<p class="muted">Aucune action pour l’instant.</p>{% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

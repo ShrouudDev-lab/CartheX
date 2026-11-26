@@ -1,0 +1,39 @@
+{% extends 'dashboard/base.html' %}
+{% load carthex %}
+{% block title %}Modération des annonces{% endblock %}
+{% block dash %}
+<div class="page-head"><div><h1 class="page-title">Annonces</h1><p>Retirer une annonce annule la réservation éventuelle et prévient l’acheteur. Le motif est visible par le vendeur.</p></div></div>
+<nav class="tabs" aria-label="Statut">
+  <a href="?"{% if not status %} aria-current="page"{% endif %}>Toutes</a>
+  {% for v, l in statuses %}<a href="?statut={{ v }}"{% if status == v %} aria-current="page"{% endif %}>{{ l }}</a>{% endfor %}
+</nav>
+{% include 'dashboard/_filters.html' with placeholder="Titre ou vendeur" status_param=status %}
+<div class="panel">
+  {% if page.object_list %}
+  <table class="queue queue--media">
+    <thead><tr><th scope="col">Annonce</th><th scope="col">Vendeur</th><th scope="col">Prix</th><th scope="col">Statut</th><th scope="col">Activité</th><th scope="col"><span class="visually-hidden">Modération</span></th></tr></thead>
+    <tbody>
+    {% for x in page.object_list %}
+      <tr>
+        <td class="queue__name"><a class="row-item" href="{% url 'listings:detail' x.pk %}">{% with p=x.photos.all.0 %}{% if p %}<img src="{{ p.thumb.url }}" width="64" height="48" alt="">{% endif %}{% endwith %}<span>{{ x.title }}<small>{{ x.category.name }} · {{ x.city }} · {{ x.created_at|date:"j M" }}</small></span></a></td>
+        <td>{{ x.seller.username }}</td>
+        <td>{{ x.price|dt }}</td>
+        <td><span class="pill pill--l-{{ x.status }}">{{ x.get_status_display }}</span>{% if x.moderation_reason %}<small class="block">{{ x.moderation_reason }}</small>{% endif %}</td>
+        <td>{{ x.n_likes }} j’aime · {{ x.n_comments }} comm.</td>
+        <td>
+          {% if x.status == 'hidden' %}
+          <form method="post" action="{% url 'dashboard:listing_moderate' x.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="button button--ghost" type="submit">Rétablir</button></form>
+          {% elif x.status != 'sold' %}
+          <form class="inline-form inline-form--row" method="post" action="{% url 'dashboard:listing_moderate' x.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <label class="visually-hidden" for="r{{ x.pk }}">Motif</label><input id="r{{ x.pk }}" type="text" name="reason" maxlength="300" placeholder="Motif" required>
+            <button class="button button--ghost button--danger" type="submit">Retirer</button></form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">Aucune annonce.</p>{% endif %}
+</div>
+{% include 'dashboard/_pager.html' %}
+{% endblock %}

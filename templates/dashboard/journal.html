@@ -1,0 +1,14 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Journal de modération{% endblock %}
+{% block dash %}
+<div class="page-head"><div><h1 class="page-title">Journal</h1><p>Chaque action du tableau de bord, en lecture seule. Les décisions sur les dossiers vendeurs restent dans l’historique de chaque dossier.</p></div></div>
+<div class="panel">
+  {% if page.object_list %}
+  <table class="queue">
+    <thead><tr><th scope="col">Quand</th><th scope="col">Qui</th><th scope="col">Action</th><th scope="col">Cible</th><th scope="col">Motif</th></tr></thead>
+    <tbody>{% for a in page.object_list %}<tr><td>{{ a.created_at|date:"j M Y, H:i" }}</td><td>{{ a.actor.username }}</td><td class="queue__name">{{ a.get_kind_display }}</td><td>{% if a.target_user %}<a href="{% url 'dashboard:user' a.target_user_id %}">{{ a.target }}</a>{% else %}{{ a.target }}{% endif %}</td><td>{{ a.reason|default:"—" }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">Aucune action enregistrée.</p>{% endif %}
+</div>
+{% include 'dashboard/_pager.html' %}
+{% endblock %}

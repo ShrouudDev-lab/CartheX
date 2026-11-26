@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% load carthex %}
+{% block meta %}<meta name="robots" content="index">{% endblock %}
+{% block title %}Annonces{% if form.cleaned_data.q %} : {{ form.cleaned_data.q }}{% endif %}{% endblock %}
+{% block content %}
+<div class="wrap wrap--wide">
+  <form class="searchbar" method="get" action="{% url 'listings:catalogue' %}" role="search">
+    <label class="visually-hidden" for="id_q">Rechercher une annonce</label>
+    {{ form.q }}
+    <button class="button" type="submit">Rechercher</button>
+  </form>
+  <nav class="chips" aria-label="Catégories">
+    <a class="chip{% if not form.cleaned_data.categorie %} is-on{% endif %}" href="{% url 'listings:catalogue' %}">Tout</a>
+    {% for c in categories %}<a class="chip{% if form.cleaned_data.categorie == c %} is-on{% endif %}" href="?categorie={{ c.slug }}">{{ c.name }}</a>{% endfor %}
+  </nav>
+
+  <div class="catalogue">
+    <aside class="filters" aria-labelledby="filters-title">
+      <details class="filters__box" open data-filters>
+        <summary id="filters-title">Filtres{% if form.active_filters %} <span class="count">{{ form.active_filters }}</span>{% endif %}</summary>
+        <form method="get" class="form form--compact">
+          <input type="hidden" name="q" value="{{ form.cleaned_data.q|default:'' }}">
+          {% for f in form %}{% if f.name != 'q' %}
+            {% if f.name == 'dispo' %}
+            <label class="check">{{ f }}<span>{{ f.label }}</span></label>
+            {% else %}
+            <div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}</div>
+            {% endif %}
+          {% endif %}{% endfor %}
+          <button class="button button--block" type="submit">Appliquer</button>
+          {% if form.active_filters %}<a class="after-link" href="{% url 'listings:catalogue' %}{% if form.cleaned_data.q %}?q={{ form.cleaned_data.q|urlencode }}{% endif %}">Effacer les filtres</a>{% endif %}
+        </form>
+      </details>
+    </aside>
+
+    <section aria-labelledby="results">
+      <div class="results-head">
+        <h1 id="results" class="results-title">{% if form.cleaned_data.q %}« {{ form.cleaned_data.q }} »{% elif form.cleaned_data.categorie %}{{ form.cleaned_data.categorie.name }}{% else %}Toutes les annonces{% endif %}</h1>
+        <p>{{ total }} article{{ total|pluralize }}{% if form.cleaned_data.ville %} · {{ form.cleaned_data.ville }}{% else %} · toute la Tunisie{% endif %}</p>
+      </div>
+      {% if listings %}
+        {% include 'listings/_grid.html' with items=listings %}
+        {% if page.has_other_pages %}
+        <nav class="pager" aria-label="Pages">
+          {% if page.has_previous %}<a class="button button--ghost" href="{% page_url page.previous_page_number %}">Précédent</a>{% endif %}
+          <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+          {% if page.has_next %}<a class="button button--ghost" href="{% page_url page.next_page_number %}">Suivant</a>{% endif %}
+        </nav>
+        {% endif %}
+      {% else %}
+        <div class="empty">
+          <h2>Aucune annonce ne correspond</h2>
+          <p>Essayez un autre mot, une autre catégorie ou toute la Tunisie.</p>
+          <a class="button button--ghost" href="{% url 'listings:catalogue' %}">Voir toutes les annonces</a>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

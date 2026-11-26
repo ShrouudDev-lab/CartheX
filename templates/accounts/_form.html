@@ -10,14 +10,14 @@
     {% endfor %}
     {% if f.errors %}<ul class="errorlist">{% for e in f.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
   </fieldset>
-  {% elif f.widget_type == 'clearablefile' or f.widget_type == 'file' %}
+  {% elif f.widget_type == 'clearablefile' or f.widget_type == 'file' or f.widget_type == 'multiplephoto' %}
   <div class="field{% if f.errors %} has-error{% endif %}">
     <span class="field__label" id="{{ f.id_for_label }}_label">{{ f.label }}</span>
     <label class="drop">
-      <input type="file" name="{{ f.html_name }}" id="{{ f.id_for_label }}" accept=".jpg,.jpeg,.png,.pdf"{% if f.field.required %} required{% endif %} aria-labelledby="{{ f.id_for_label }}_label"{% if f.errors %} aria-invalid="true"{% endif %}>
+      <input type="file" name="{{ f.html_name }}" id="{{ f.id_for_label }}" accept="{{ f.field.widget.attrs.accept|default:'.jpg,.jpeg,.png,.pdf' }}"{% if f.field.widget.allow_multiple_selected %} multiple{% endif %}{% if f.field.required %} required{% endif %} aria-labelledby="{{ f.id_for_label }}_label"{% if f.errors %} aria-invalid="true"{% endif %}>
       <span class="drop__body">
         <span class="drop__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M14 10h4M14 14h4M6.5 16c.6-1.4 1.5-2 2.5-2s1.9.6 2.5 2"/></svg></span>
-        <span><span class="drop__title">Choisir un fichier</span><span class="drop__name">JPG, PNG ou PDF, 5 Mo maximum</span></span>
+        <span>{% if f.field.widget.allow_multiple_selected %}<span class="drop__title">Choisir des photos</span><span class="drop__name">JPG, PNG ou WebP, jusqu’à 5 photos de 4 Mo</span>{% else %}<span class="drop__title">Choisir un fichier</span><span class="drop__name">JPG, PNG ou PDF, 5 Mo maximum</span>{% endif %}</span>
       </span>
     </label>
     {% if f.help_text %}<span class="help" id="{{ f.auto_id }}_helptext">{{ f.help_text }}</span>{% endif %}

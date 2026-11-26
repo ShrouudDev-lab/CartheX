@@ -35,7 +35,10 @@
     input.addEventListener('change', function () {
       var file = input.files && input.files[0];
       drop.classList.toggle('has-file', !!file);
-      if (file) {
+      if (file && input.files.length > 1) {
+        name.textContent = input.files.length + ' photos choisies';
+        if (title) title.textContent = 'Photos choisies';
+      } else if (file) {
         var size = file.size < 1048576
           ? Math.max(1, Math.round(file.size / 1024)) + ' Ko'
           : (file.size / 1048576).toFixed(1).replace('.', ',') + ' Mo';
@@ -75,6 +78,45 @@
       form.dataset.sent = '1';
       var btn = form.querySelector('button[type="submit"], button:not([type])');
       if (btn) btn.setAttribute('aria-busy', 'true');
+    });
+  });
+
+  // Catalogue filters: open on wide screens, folded on phones (no JS = always open)
+  var filters = document.querySelector('[data-filters]');
+  if (filters && window.matchMedia('(max-width: 900px)').matches && !filters.querySelector('.count')) {
+    filters.removeAttribute('open');
+  }
+
+  // Listing gallery: thumbnails swap the main photo (links still open the full photo without JS)
+  var main = document.getElementById('gallery-main');
+  if (main) {
+    document.querySelectorAll('[data-gallery]').forEach(function (a, i) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        main.src = a.dataset.gallery;
+        main.width = Number(a.dataset.w) || main.width;
+        main.height = Number(a.dataset.h) || main.height;
+        main.alt = main.alt.replace(/\d+$/, String(i + 1));
+        document.querySelectorAll('[data-gallery][aria-current]').forEach(function (o) { o.removeAttribute('aria-current'); });
+        a.setAttribute('aria-current', 'true');
+      });
+    });
+  }
+
+  // Forms with a confirmation (cancel an order, suspend an account): no browser dialog, a second click instead
+  document.querySelectorAll('[data-confirm]').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      if (btn.dataset.armed === '1') return;
+      e.preventDefault();
+      btn.dataset.armed = '1';
+      btn.dataset.label = btn.textContent;
+      btn.textContent = btn.dataset.confirm;
+      btn.classList.add('is-armed');
+      setTimeout(function () {
+        btn.dataset.armed = '';
+        btn.textContent = btn.dataset.label;
+        btn.classList.remove('is-armed');
+      }, 4000);
     });
   });
 

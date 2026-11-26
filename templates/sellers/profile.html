@@ -1,17 +1,36 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static carthex %}
 {% block meta %}<meta name="robots" content="index">{% endblock %}
 {% block title %}{{ profile.display_name }}, vendeur vérifié{% endblock %}
 {% block content %}
-<div class="wrap wrap--narrow">
+<div class="wrap wrap--wide">
   <div class="profile">
-    <img class="profile__mark" src="{% static 'img/brand/emblem-poster.webp' %}" width="960" height="840" alt="">
+    <span class="profile__avatar" aria-hidden="true">{{ profile.display_name|slice:":1"|upper }}</span>
     <div>
       <h1>{{ profile.display_name }}</h1>
-      <p><span class="pill pill--approved">Vendeur vérifié</span></p>
-      <p>Identité contrôlée par l’équipe CartheX. Membre depuis {{ profile.user.date_joined|date:"F Y" }}.</p>
+      <p><span class="pill pill--approved">Vendeur vérifié</span>{% if rating.count %} <span class="rating-chip"><span class="stars" aria-hidden="true">{% star_row rating.avg %}</span> {{ rating.avg|stars }} sur 5 · {{ rating.count }} avis</span>{% endif %}</p>
+      <p>Identité contrôlée par l’équipe CartheX. Membre depuis {{ profile.user.date_joined|date:"F Y" }} · {{ sold }} article{{ sold|pluralize }} vendu{{ sold|pluralize }}.</p>
     </div>
   </div>
   {% if profile.bio %}<section class="panel section"><h2>Présentation</h2><p>{{ profile.bio|linebreaksbr }}</p></section>{% endif %}
+
+  <section class="section" aria-labelledby="sl">
+    <div class="section-head"><h2 id="sl">Annonces en ligne ({{ listings|length }})</h2></div>
+    {% if listings %}{% include 'listings/_grid.html' with items=listings %}{% else %}<p class="muted">Aucune annonce en ligne pour le moment.</p>{% endif %}
+  </section>
+
+  <section class="section" aria-labelledby="rv">
+    <div class="section-head"><h2 id="rv">Avis des acheteurs</h2></div>
+    {% if reviews %}
+    <ul class="reviews">
+      {% for r in reviews %}
+      <li class="review panel">
+        <p class="review__head"><span class="stars" aria-label="{{ r.rating }} sur 5">{% star_row r.rating %}</span> <strong>{{ r.author.username }}</strong> <small>· {{ r.order.title }} · {{ r.created_at|date:"j M Y" }}</small></p>
+        {% if r.comment %}<p>{{ r.comment|linebreaksbr }}</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Pas encore d’avis. Les avis viennent uniquement d’acheteurs livrés.</p>{% endif %}
+  </section>
 </div>
 {% endblock %}

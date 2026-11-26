@@ -1,21 +1,21 @@
 {% extends 'base.html' %}
 {% block content %}
-<h1>Acheter et vendre en confiance en Tunisie</h1>
-<p>Une marketplace tunisienne de confiance, avec des vendeurs vérifiés.</p>
+<h1>Buy and sell with confidence in Tunisia</h1>
+<p>Verified sellers. A trusted Tunisian marketplace.</p>
 {% if not user.is_authenticated %}
-  <p><a class="btn" href="{% url 'accounts:register' %}">Créer un compte</a></p>
+  <p><a class="btn" href="{% url 'accounts:register' %}">Create an account</a></p>
 {% elif not user.phone %}
-  <p>Compte d’administration (sans téléphone).</p>
+  <p>Administration account (no phone number).</p>
 {% elif not user.phone_verified %}
-  <p>Vérifiez votre téléphone pour pouvoir commander.</p>
+  <p>Verify your phone number to place orders.</p>
 {% else %}
-  <p>Votre compte est prêt. Les annonces seront bientôt disponibles.</p>
+  <p>Your account is ready. Listings are coming soon.</p>
   {% if user.seller_profile.is_verified %}
-    <p><span class="badge">✔ Vendeur vérifié</span></p>
+    <p><span class="badge">✔ Verified seller</span></p>
   {% elif user.seller_profile %}
-    <p><a class="btn" href="{% url 'sellers:status' %}">Voir mon dossier vendeur</a></p>
+    <p><a class="btn" href="{% url 'sellers:status' %}">View my seller application</a></p>
   {% else %}
-    <p><a class="btn" href="{% url 'sellers:apply' %}">Devenir vendeur</a></p>
+    <p><a class="btn" href="{% url 'sellers:apply' %}">Become a seller</a></p>
   {% endif %}
 {% endif %}
 {% endblock %}

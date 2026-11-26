@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Accès refusé{% endblock %}
+{% block content %}
+<div class="wrap error-page">
+  <p class="error-page__code" aria-hidden="true">403</p>
+  <h1 class="page-title">Accès refusé</h1>
+  <p class="lede">Cette page est réservée à d’autres comptes. Si vous pensez que c’est une erreur, reconnectez-vous.</p>
+  <div class="actions"><a class="button" href="/">Revenir à l’accueil</a></div>
+</div>
+{% endblock %}

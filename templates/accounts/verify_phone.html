@@ -1,6 +1,15 @@
-{% extends 'base.html' %}
+{% extends 'accounts/_auth.html' %}
 {% block title %}Vérifier mon téléphone{% endblock %}
-{% block content %}
-<h1>Vérifier mon téléphone</h1>
-<p>Un code à 6 chiffres a été envoyé au {{ user.phone }}.</p><form method="post">{% include "accounts/_form.html" %}<button class="btn">Valider</button></form><form method="post" action="{% url 'accounts:resend_code' %}">{% csrf_token %}<button class="link">Renvoyer un code</button></form>
+{% block aside_title %}Un dernier code.{% endblock %}
+{% block aside_text %}Le code prouve que ce numéro est bien le vôtre. Personne chez CartheX ne vous le demandera jamais.{% endblock %}
+{% block form %}
+<h2>Vérifier mon téléphone</h2>
+<p>Code à 6 chiffres envoyé au <strong>{{ user.phone }}</strong>.</p>
+<form method="post" class="form" novalidate>
+  {% include "accounts/_form.html" %}
+  <button class="button button--block" type="submit">Valider le code</button>
+</form>
+<form method="post" action="{% url 'accounts:resend_code' %}" class="after-form">
+  {% csrf_token %}Rien reçu ? <button class="link-button" type="submit">Renvoyer un code</button>
+</form>
 {% endblock %}

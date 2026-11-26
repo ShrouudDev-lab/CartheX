@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -5,6 +6,8 @@ from django.core.exceptions import PermissionDenied
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from functools import wraps
+
+from accounts.security import client_ip
 
 from .forms import ApplyForm, DecisionForm
 from .models import DocumentAccessLog, SellerDocument, SellerProfile
@@ -35,10 +38,16 @@ def apply(request):
     initial = {'display_name': profile.display_name, 'bio': profile.bio} if profile else {}
     form = ApplyForm(request.POST or None, request.FILES or None, initial=initial)
     if request.method == 'POST' and form.is_valid():
-        SellerProfile.submit(user, **form.cleaned_data)
+        try:
+            SellerProfile.submit(user, **form.cleaned_data)
+        except ValueError as e:  # e.g. double click: the first submission already went through
+            messages.error(request, str(e))
+            return redirect('sellers:status')
         messages.success(request, 'Dossier envoyé. Un modérateur va l’examiner.')
         return redirect('sellers:status')
-    return render(request, 'sellers/apply.html', {'form': form, 'profile': profile})
+    return render(request, 'sellers/apply.html', {
+        'form': form, 'profile': profile, 'retention_days': settings.ID_DOC_RETENTION_DAYS,
+    })
 
 
 @login_required
@@ -59,6 +68,8 @@ def review_list(request):
 def review_detail(request, pk):
     profile = get_object_or_404(SellerProfile.objects.select_related('user'), pk=pk)
     form = DecisionForm(request.POST or None)
+    if request.method == 'POST' and profile.user_id == request.user.pk:
+        raise PermissionDenied
     own = profile.user_id == request.user.pk
     if request.method == 'POST' and form.is_valid():
         try:
@@ -85,11 +96,16 @@ def document_download(request, pk):
         handle = doc.file.open('rb')
     except FileNotFoundError:
         raise Http404
-    DocumentAccessLog.objects.create(document=doc, user=request.user)
+    DocumentAccessLog.record(doc, request.user, client_ip(request))
     response = FileResponse(handle, content_type=doc.content_type)
     response['Content-Disposition'] = f'inline; filename="document-{doc.pk}{doc.extension}"'
-    response['Cache-Control'] = 'private, no-store'
+    response['Cache-Control'] = 'private, no-store, max-age=0'
     response['X-Content-Type-Options'] = 'nosniff'
+    response['Referrer-Policy'] = 'no-referrer'
+    response['X-Robots-Tag'] = 'noindex, nofollow, noarchive'
+    if doc.extension != '.pdf':
+        # Even if a crafted file slipped through, it is shown as a sandboxed, script-less image.
+        response['Content-Security-Policy'] = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"
     return response
 
 

@@ -1,11 +1,19 @@
 from datetime import timedelta
 from unittest import mock
 
-from django.test import TestCase, override_settings
+from django.core.cache import cache
+from django.test import TestCase as DjangoTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from .models import PhoneVerification, User, normalize_phone
+
+
+class TestCase(DjangoTestCase):
+    @classmethod
+    def _pre_setup(cls):
+        super()._pre_setup()
+        cache.clear()  # rate-limit counters must not leak between tests
 
 
 def make_user(phone='+21622123456', verified=False, name='sami'):
@@ -33,7 +41,7 @@ class RegistrationTests(TestCase):
         sms.assert_called_once()
 
     def test_duplicate_phone_refused(self):
-        make_user()
+        make_user(verified=True)
         r = self.client.post(reverse('accounts:register'), self.data)
         self.assertEqual(r.status_code, 200)
         self.assertFalse(User.objects.filter(username='amen').exists())

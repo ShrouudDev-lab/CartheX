@@ -1,6 +1,12 @@
-{% extends 'base.html' %}
+{% extends 'accounts/_auth.html' %}
 {% block title %}Créer un compte{% endblock %}
-{% block content %}
-<h1>Créer un compte</h1>
-<form method="post">{% include "accounts/_form.html" %}<button class="btn">Créer mon compte</button></form><p>Déjà inscrit ? <a href="{% url 'accounts:login' %}">Connexion</a></p>
+{% block aside_title %}Un compte, un numéro, une personne.{% endblock %}
+{% block aside_text %}Nous confirmons votre numéro par SMS. C’est ce qui rend chaque acheteur et chaque vendeur joignable.{% endblock %}
+{% block form %}
+<h2>Créer un compte</h2>
+<form method="post" class="form" novalidate>
+  {% include "accounts/_form.html" %}
+  <button class="button button--block" type="submit">Créer mon compte</button>
+</form>
+<p class="after-form">Déjà inscrit ? <a href="{% url 'accounts:login' %}">Se connecter</a></p>
 {% endblock %}

@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Requête invalide{% endblock %}
+{% block content %}
+<div class="wrap error-page">
+  <p class="error-page__code" aria-hidden="true">400</p>
+  <h1 class="page-title">Requête invalide</h1>
+  <p class="lede">Le navigateur a envoyé une demande que nous ne comprenons pas. Rechargez la page.</p>
+  <div class="actions"><a class="button" href="/">Revenir à l’accueil</a></div>
+</div>
+{% endblock %}

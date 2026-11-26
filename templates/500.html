@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Erreur du serveur{% endblock %}
+{% block content %}
+<div class="wrap error-page">
+  <p class="error-page__code" aria-hidden="true">500</p>
+  <h1 class="page-title">Erreur du serveur</h1>
+  <p class="lede">Quelque chose a échoué de notre côté. L’équipe est prévenue ; réessayez dans quelques minutes.</p>
+  <div class="actions"><a class="button" href="/">Revenir à l’accueil</a></div>
+</div>
+{% endblock %}

@@ -5,7 +5,15 @@ from django.core.files.storage import FileSystemStorage
 
 
 class PrivateStorage(FileSystemStorage):
-    """File storage with no public URL; the folder comes from settings.PRIVATE_MEDIA_ROOT."""
+    """File storage with no public URL; the folder comes from settings.PRIVATE_MEDIA_ROOT.
+
+    Files are owner-only on disk (0600 / 0700), so other accounts on the server cannot read them.
+    """
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault('file_permissions_mode', 0o600)
+        kwargs.setdefault('directory_permissions_mode', 0o700)
+        super().__init__(**kwargs)
 
     @property
     def base_location(self):

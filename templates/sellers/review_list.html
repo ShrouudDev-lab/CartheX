@@ -1,10 +1,36 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Revue des vendeurs{% endblock %}
 {% block content %}
-<h1>Dossiers à examiner</h1>
-<ul>
-{% for p in pending %}
-  <li><a href="{% url 'sellers:review_detail' p.pk %}">{{ p.display_name }}</a> — {{ p.user.username }}, soumis le {{ p.updated_at|date:"d/m/Y H:i" }}</li>
-{% empty %}<li>Aucun dossier en attente.</li>{% endfor %}
-</ul>
+<div class="wrap">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Dossiers à examiner</h1>
+      <p>{% if pending %}{{ pending|length }} dossier{{ pending|length|pluralize }} en attente, le plus ancien en premier.{% else %}La file est vide.{% endif %}</p>
+    </div>
+  </div>
+  {% if pending %}
+  <div class="panel">
+    <table class="queue">
+      <thead><tr><th scope="col">Vendeur</th><th scope="col">Compte</th><th scope="col">Envoyé le</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+      <tbody>
+      {% for p in pending %}
+        <tr>
+          <td class="queue__name">{{ p.display_name }}</td>
+          <td>{{ p.user.username }}</td>
+          <td>{{ p.updated_at|date:"j M Y, H:i" }}</td>
+          <td><a class="button button--ghost" href="{% url 'sellers:review_detail' p.pk %}">Examiner<span class="visually-hidden"> le dossier de {{ p.display_name }}</span></a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <img class="empty__mark" src="{% static 'img/brand/emblem-poster.webp' %}" width="960" height="840" alt="">
+    <h2>Tout est à jour</h2>
+    <p>Les nouveaux dossiers vendeurs apparaîtront ici dès leur envoi.</p>
+  </div>
+  {% endif %}
+</div>
 {% endblock %}

@@ -1,9 +1,28 @@
 {% extends 'base.html' %}
 {% block title %}Mon dossier vendeur{% endblock %}
 {% block content %}
-<h1>Mon dossier vendeur</h1>
-<p><strong>{{ profile.display_name }}</strong> — {% if profile.is_verified %}<span class="badge">✔ {{ profile.get_status_display }}</span>{% else %}{{ profile.get_status_display }}{% endif %}</p>
-{% if profile.can_resubmit %}<p><a class="btn" href="{% url 'sellers:apply' %}">Corriger et renvoyer mon dossier</a></p>{% endif %}
-{% if profile.is_verified %}<p><a href="{% url 'sellers:profile' profile.user.username %}">Voir ma page publique</a></p>{% endif %}
-{% include 'sellers/_history.html' %}
+<div class="wrap wrap--narrow">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Mon dossier vendeur</h1>
+      <p>{{ profile.display_name }}</p>
+    </div>
+    <span class="pill pill--{{ profile.status }}">{{ profile.get_status_display }}</span>
+  </div>
+  <div class="panel panel--mint">
+    {% if profile.status == 'pending' %}
+      <p>Un modérateur va examiner vos documents. Vous n’avez rien à faire pour l’instant.</p>
+    {% elif profile.status == 'approved' %}
+      <p>Votre identité est vérifiée. Les acheteurs voient le badge « Vendeur vérifié » sur votre page.</p>
+      <div class="actions"><a class="button" href="{% url 'sellers:profile' profile.user.username %}">Voir ma page publique</a></div>
+    {% elif profile.status == 'correction' %}
+      <p>Le modérateur a besoin d’une correction. Son message est dans l’historique ci-dessous.</p>
+      <div class="actions"><a class="button" href="{% url 'sellers:apply' %}">Corriger et renvoyer</a></div>
+    {% else %}
+      <p>Votre dossier a été refusé. Le motif est dans l’historique ci-dessous ; vous pouvez envoyer un nouveau dossier.</p>
+      <div class="actions"><a class="button" href="{% url 'sellers:apply' %}">Envoyer un nouveau dossier</a></div>
+    {% endif %}
+  </div>
+  <div class="section">{% include 'sellers/_history.html' %}</div>
+</div>
 {% endblock %}

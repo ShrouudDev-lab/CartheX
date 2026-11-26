@@ -1,20 +1,51 @@
 {% extends 'base.html' %}
-{% block title %}Dossier {{ profile.display_name }}{% endblock %}
+{% block title %}Dossier de {{ profile.display_name }}{% endblock %}
 {% block content %}
-<h1>{{ profile.display_name }}</h1>
-<p>Compte : {{ profile.user.username }} · Téléphone : {{ profile.user.phone }} · Statut : {{ profile.get_status_display }}</p>
-{% if profile.bio %}<p>{{ profile.bio }}</p>{% endif %}
-<h2>Documents</h2>
-<ul>
-{% for d in documents %}<li><a href="{% url 'sellers:document' d.pk %}" target="_blank" rel="noopener">{{ d.get_kind_display }}</a></li>
-{% empty %}<li>Aucun document (supprimés ou non fournis).</li>{% endfor %}
-</ul>
-{% if own %}
-  <p class="msg error">C’est votre propre dossier : un autre modérateur doit l’examiner.</p>
-{% elif profile.status == 'pending' %}
-  <form method="post">{% include 'accounts/_form.html' %}<button class="btn">Enregistrer la décision</button></form>
-{% else %}
-  <p>Ce dossier a déjà été traité.</p>
-{% endif %}
-{% include 'sellers/_history.html' %}
+<div class="wrap">
+  <p><a href="{% url 'sellers:review_list' %}">Retour aux dossiers</a></p>
+  <div class="page-head">
+    <h1 class="page-title">{{ profile.display_name }}</h1>
+    <span class="pill pill--{{ profile.status }}">{{ profile.get_status_display }}</span>
+  </div>
+  <div class="two-col">
+    <div>
+      <section class="panel" aria-labelledby="who">
+        <h2 id="who">Demandeur</h2>
+        <dl class="facts">
+          <dt>Compte</dt><dd>{{ profile.user.username }}</dd>
+          <dt>Téléphone</dt><dd>{{ profile.user.phone|default:"—" }}{% if profile.user.phone_verified %} (vérifié){% endif %}</dd>
+          <dt>Inscrit le</dt><dd>{{ profile.user.date_joined|date:"j F Y" }}</dd>
+          {% if profile.bio %}<dt>Présentation</dt><dd>{{ profile.bio|linebreaksbr }}</dd>{% endif %}
+        </dl>
+      </section>
+      <section class="panel" aria-labelledby="docs">
+        <h2 id="docs">Pièce d’identité</h2>
+        {% if documents %}
+        <ul class="docs">
+          {% for d in documents %}
+          <li><a class="doc" href="{% url 'sellers:document' d.pk %}" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M14 10h4M14 14h4M6.5 16c.6-1.4 1.5-2 2.5-2s1.9.6 2.5 2"/></svg>
+            <span>{{ d.get_kind_display }}<small>Ouverture enregistrée</small></span>
+          </a></li>
+          {% endfor %}
+        </ul>
+        {% else %}<p>Documents supprimés à la fin du délai de conservation.</p>{% endif %}
+      </section>
+      {% include 'sellers/_history.html' with show_actor=True %}
+    </div>
+    <section class="panel" aria-labelledby="decide">
+      <h2 id="decide">Décision</h2>
+      {% if own %}
+        <div class="notice notice--danger"><p>C’est votre propre dossier : un autre modérateur doit l’examiner.</p></div>
+      {% elif profile.status == 'pending' %}
+        <form method="post" class="form" novalidate>
+          {% include 'accounts/_form.html' %}
+          <button class="button button--block" type="submit">Enregistrer la décision</button>
+        </form>
+      {% else %}
+        <p>Ce dossier a déjà été traité. La décision figure dans l’historique.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
 {% endblock %}

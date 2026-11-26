@@ -3,28 +3,58 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}CartheX{% endblock %} — CartheX</title>
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#0c3b2e">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  {% block meta %}<meta name="robots" content="noindex">{% endblock %}
+  <title>{% block title %}Marketplace tunisienne{% endblock %} — CartheX</title>
+  <link rel="icon" href="{% static 'img/brand/favicon-64.png' %}" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="{% static 'img/brand/apple-touch-icon.png' %}">
+  <link rel="preload" href="{% static 'fonts/sans-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'style.css' %}">
+  <script src="{% static 'app.js' %}" defer></script>
+  {% block head_extra %}{% endblock %}
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="{% url 'home' %}">CartheX</a>
-  <nav>
-    {% if user.is_authenticated %}
-      {% if user.is_reviewer %}<a href="{% url 'sellers:review_list' %}">Revue vendeurs</a>{% endif %}
-      {% if user.seller_profile %}<a href="{% url 'sellers:status' %}">Mon dossier vendeur</a>{% endif %}
-      <span class="who">{{ user.username }}{% if user.phone and not user.phone_verified %} · <a href="{% url 'accounts:verify_phone' %}">vérifier mon téléphone</a>{% endif %}</span>
-      <form method="post" action="{% url 'accounts:logout' %}" class="inline">{% csrf_token %}<button class="link">Déconnexion</button></form>
-    {% else %}
-      <a href="{% url 'accounts:login' %}">Connexion</a>
-      <a class="btn" href="{% url 'accounts:register' %}">Créer un compte</a>
-    {% endif %}
-  </nav>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<header class="site-head">
+  <div class="site-head__inner">
+    <a class="brand" href="{% url 'home' %}" aria-label="CartheX, accueil">
+      <img class="brand__emblem" src="{% static 'img/brand/emblem.webp' %}" width="360" height="258" alt="">
+      <img class="brand__word" src="{% static 'img/brand/wordmark.webp' %}" width="640" height="99" alt="CartheX">
+    </a>
+    {% with view=request.resolver_match.view_name %}
+    <nav class="nav" aria-label="Navigation principale">
+      {% if user.is_authenticated %}
+        {% if user.phone and not user.phone_verified %}<a class="nav__alert" href="{% url 'accounts:verify_phone' %}">Vérifier mon téléphone</a>{% endif %}
+        {% if user.is_reviewer %}<a href="{% url 'sellers:review_list' %}"{% if view == 'sellers:review_list' or view == 'sellers:review_detail' %} aria-current="page"{% endif %}>Revue vendeurs</a>{% endif %}
+        {% if user.seller_profile %}<a href="{% url 'sellers:status' %}"{% if view == 'sellers:status' %} aria-current="page"{% endif %}>Mon dossier vendeur</a>{% endif %}
+        <span class="nav__who">{{ user.username }}</span>
+        <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="nav__button" type="submit">Se déconnecter</button></form>
+      {% else %}
+        <a href="{% url 'accounts:login' %}"{% if view == 'accounts:login' %} aria-current="page"{% endif %}>Se connecter</a>
+        <a class="nav__cta" href="{% url 'accounts:register' %}">Créer un compte</a>
+      {% endif %}
+    </nav>
+    {% endwith %}
+  </div>
 </header>
-<main>
-  {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+<main id="contenu" tabindex="-1">
+  {% if messages %}
+  <div class="flashes" role="status" aria-live="polite">
+    {% for m in messages %}<div class="flash {{ m.tags }}"><p>{{ m }}</p></div>{% endfor %}
+  </div>
+  {% endif %}
   {% block content %}{% endblock %}
 </main>
-<footer>CartheX — marketplace tunisienne de confiance · version de développement</footer>
+<footer class="site-foot">
+  <div class="site-foot__inner">
+    <div class="site-foot__brand">
+      <img class="site-foot__lockup" src="{% static 'img/brand/lockup.webp' %}" width="900" height="670" alt="CartheX" loading="lazy">
+      <p class="site-foot__tag">Rooted in Carthage.<br>Built for more.</p>
+    </div>
+    <p>Vendeurs vérifiés et paiement à la livraison, partout en Tunisie.</p>
+  </div>
+</footer>
 </body>
 </html>

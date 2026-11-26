@@ -15,3 +15,7 @@ form.inline{display:inline}
 .errorlist{color:#b3261e;margin:0;padding-left:16px}
 .msg{padding:10px 12px;border-radius:8px;margin-bottom:12px;background:#e7f0ff}
 .msg.error{background:#fde8e6}.msg.success{background:#e6f5ea}
+.badge{display:inline-block;background:#e6f5ea;color:#17692d;border:1px solid #b9e0c4;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:600}
+.history{padding-left:18px}
+h2{font-size:18px;margin-top:24px}
+textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit}

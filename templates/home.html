@@ -4,9 +4,18 @@
 <p>Vendeurs vérifiés, réservation de l’article, paiement à la livraison.</p>
 {% if not user.is_authenticated %}
   <p><a class="btn" href="{% url 'accounts:register' %}">Créer un compte</a></p>
+{% elif not user.phone %}
+  <p>Compte d’administration (sans téléphone).</p>
 {% elif not user.phone_verified %}
   <p>Vérifiez votre téléphone pour pouvoir commander.</p>
 {% else %}
   <p>Compte prêt. Les annonces arrivent à la semaine 3 du plan.</p>
+  {% if user.seller_profile.is_verified %}
+    <p><span class="badge">✔ Vendeur vérifié</span></p>
+  {% elif user.seller_profile %}
+    <p><a class="btn" href="{% url 'sellers:status' %}">Voir mon dossier vendeur</a></p>
+  {% else %}
+    <p><a class="btn" href="{% url 'sellers:apply' %}">Devenir vendeur</a></p>
+  {% endif %}
 {% endif %}
 {% endblock %}

@@ -15,6 +15,8 @@ def home(request):
 
 
 def _send_code(request, user) -> bool:
+    if not user.phone:
+        return False
     if PhoneVerification.sends_in_last_hour(user) >= settings.PHONE_CODE_MAX_SENDS_PER_HOUR:
         messages.error(request, 'Trop de codes demandés. Réessayez dans une heure.')
         return False
@@ -39,7 +41,7 @@ def register(request):
 @login_required
 def verify_phone(request):
     user = request.user
-    if user.phone_verified:
+    if user.phone_verified or not user.phone:
         return redirect('home')
     form = CodeForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():

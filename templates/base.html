@@ -11,7 +11,9 @@
   <a class="brand" href="{% url 'home' %}">CartheX</a>
   <nav>
     {% if user.is_authenticated %}
-      <span class="who">{{ user.username }}{% if not user.phone_verified %} · <a href="{% url 'accounts:verify_phone' %}">vérifier mon téléphone</a>{% endif %}</span>
+      {% if user.is_reviewer %}<a href="{% url 'sellers:review_list' %}">Revue vendeurs</a>{% endif %}
+      {% if user.seller_profile %}<a href="{% url 'sellers:status' %}">Mon dossier vendeur</a>{% endif %}
+      <span class="who">{{ user.username }}{% if user.phone and not user.phone_verified %} · <a href="{% url 'accounts:verify_phone' %}">vérifier mon téléphone</a>{% endif %}</span>
       <form method="post" action="{% url 'accounts:logout' %}" class="inline">{% csrf_token %}<button class="link">Déconnexion</button></form>
     {% else %}
       <a href="{% url 'accounts:login' %}">Connexion</a>

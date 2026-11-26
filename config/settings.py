@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "accounts",
+    "sellers",
 ]
 
 MIDDLEWARE = [
@@ -155,3 +156,9 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = os.environ.get('DJANGO_SSL_REDIRECT', '1') == '1'
+
+# Seller identity documents: stored OUTSIDE any public folder, served only through a permission-checked view.
+PRIVATE_MEDIA_ROOT = Path(os.environ.get('PRIVATE_MEDIA_ROOT', BASE_DIR / 'private_media'))
+ID_DOC_MAX_BYTES = 5 * 1024 * 1024
+# Days after a decision (approve/reject) before ID files are deleted. TO CONFIRM with INPDP rules / supervisor.
+ID_DOC_RETENTION_DAYS = 30

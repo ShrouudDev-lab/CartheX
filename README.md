@@ -30,8 +30,21 @@ Without `POSTGRES_DB` the project uses SQLite.
 - Admin panel for users and verification records
 - 14 automated tests
 
-## Next (Week 2): E2 seller verification
-Seller profile, ID upload to private storage, admin approve/reject, badge, decision history.
+## Done (Week 2, E2 seller verification)
+- `/vendeurs/devenir-vendeur/`: verified-phone members send display name + ID front/back (JPG, PNG, PDF, 5 MB, content checked, random file names)
+- ID files live in `private_media/` (never public). Only the owner and reviewers can open them via `/vendeurs/document/<id>/`; every opening is logged
+- `/vendeurs/revue/`: moderators/admins/superusers approve, ask for corrections, or refuse (reason mandatory); nobody can review their own file
+- Append-only history of every submission and decision; "Vendeur vérifié" badge and public page only after approval (RM02)
+- `python manage.py purge_id_documents` deletes ID files after `ID_DOC_RETENTION_DAYS` (30, to confirm); history stays. Run it daily when deployed
+- 37 automated tests in total
+
+### Try it by hand
+1. Account A (normal browser): register, verify phone, click "Devenir vendeur", upload two images.
+2. Account B = your superuser (private window): log in, open "Revue vendeurs", open the file, approve.
+3. Back on account A: home shows "Vendeur vérifié"; public page at /vendeurs/profil/<username>/.
+
+## Next (Week 3): E3 listings
+Listings with photos, category, condition, price, one unit; only verified sellers can publish.
 
 ## Before production
 Set `DJANGO_DEBUG=0`, a real `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, and choose an SMS provider (`SMS_BACKEND`).

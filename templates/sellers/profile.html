@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}{{ profile.display_name }}{% endblock %}
+{% block content %}
+<h1>{{ profile.display_name }} <span class="badge">✔ Vendeur vérifié</span></h1>
+{% if profile.bio %}<p>{{ profile.bio }}</p>{% endif %}
+<p><small>Membre depuis {{ profile.user.date_joined|date:"F Y" }}. Identité vérifiée par l’équipe CartheX.</small></p>
+{% endblock %}

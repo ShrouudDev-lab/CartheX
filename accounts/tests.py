@@ -108,3 +108,22 @@ class AccessTests(TestCase):
         u.role = User.Role.MODERATOR
         self.assertTrue(u.is_staff_member)
         self.assertFalse(make_user('+21622000001', name='x').is_staff_member)
+
+
+class NoPhoneAccountTests(TestCase):
+    """Staff/superuser accounts may have no phone: they must not be asked to verify one."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser('boss', password='pw-Test-12345')
+        self.client.force_login(self.admin)
+
+    def test_verify_page_redirects_home(self):
+        r = self.client.get(reverse('accounts:verify_phone'))
+        self.assertRedirects(r, reverse('home'))
+
+    def test_no_sms_sent_and_no_prompt(self):
+        with mock.patch('accounts.views.send_sms') as sms:
+            self.client.post(reverse('accounts:resend_code'))
+        sms.assert_not_called()
+        r = self.client.get('/')
+        self.assertNotContains(r, 'vérifier mon téléphone')

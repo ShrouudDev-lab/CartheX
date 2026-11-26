@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Mon dossier vendeur{% endblock %}
+{% block content %}
+<h1>Mon dossier vendeur</h1>
+<p><strong>{{ profile.display_name }}</strong> — {% if profile.is_verified %}<span class="badge">✔ {{ profile.get_status_display }}</span>{% else %}{{ profile.get_status_display }}{% endif %}</p>
+{% if profile.can_resubmit %}<p><a class="btn" href="{% url 'sellers:apply' %}">Corriger et renvoyer mon dossier</a></p>{% endif %}
+{% if profile.is_verified %}<p><a href="{% url 'sellers:profile' profile.user.username %}">Voir ma page publique</a></p>{% endif %}
+{% include 'sellers/_history.html' %}
+{% endblock %}

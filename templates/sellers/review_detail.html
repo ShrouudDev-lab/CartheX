@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Dossier {{ profile.display_name }}{% endblock %}
+{% block content %}
+<h1>{{ profile.display_name }}</h1>
+<p>Compte : {{ profile.user.username }} · Téléphone : {{ profile.user.phone }} · Statut : {{ profile.get_status_display }}</p>
+{% if profile.bio %}<p>{{ profile.bio }}</p>{% endif %}
+<h2>Documents</h2>
+<ul>
+{% for d in documents %}<li><a href="{% url 'sellers:document' d.pk %}" target="_blank" rel="noopener">{{ d.get_kind_display }}</a></li>
+{% empty %}<li>Aucun document (supprimés ou non fournis).</li>{% endfor %}
+</ul>
+{% if own %}
+  <p class="msg error">C’est votre propre dossier : un autre modérateur doit l’examiner.</p>
+{% elif profile.status == 'pending' %}
+  <form method="post">{% include 'accounts/_form.html' %}<button class="btn">Enregistrer la décision</button></form>
+{% else %}
+  <p>Ce dossier a déjà été traité.</p>
+{% endif %}
+{% include 'sellers/_history.html' %}
+{% endblock %}

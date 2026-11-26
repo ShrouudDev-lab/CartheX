@@ -1,0 +1,6 @@
+<h2>Historique</h2>
+<ul class="history">
+{% for e in events %}
+  <li><strong>{{ e.get_kind_display }}</strong> — {{ e.created_at|date:"d/m/Y H:i" }} · {{ e.actor.username }}{% if e.reason %}<br><em>{{ e.reason }}</em>{% endif %}</li>
+{% empty %}<li>Aucun événement.</li>{% endfor %}
+</ul>

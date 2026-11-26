@@ -62,6 +62,11 @@ class User(AbstractUser):
         return self.is_active and self.phone_verified
 
     @property
+    def is_reviewer(self) -> bool:
+        # Who may review seller documents and moderate.
+        return self.is_active and (self.is_superuser or self.role in {self.Role.MODERATOR, self.Role.ADMIN})
+
+    @property
     def is_staff_member(self) -> bool:
         return self.role in {self.Role.AGENT, self.Role.MODERATOR, self.Role.ADMIN}
 

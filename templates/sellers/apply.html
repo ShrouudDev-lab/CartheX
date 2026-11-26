@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Devenir vendeur{% endblock %}
+{% block content %}
+<h1>Devenir vendeur</h1>
+{% if profile %}<p class="msg">Votre dossier précédent doit être renvoyé. Envoyez de nouveau vos documents.</p>{% endif %}
+<p>Pour protéger les acheteurs, un modérateur vérifie votre identité. Vos documents restent privés : seuls vous et les modérateurs peuvent les voir, et ils sont supprimés après la décision (délai de conservation à confirmer).</p>
+<form method="post" enctype="multipart/form-data">
+  {% include 'accounts/_form.html' %}
+  <button class="btn">Envoyer mon dossier</button>
+</form>
+{% endblock %}

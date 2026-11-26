@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Revue des vendeurs{% endblock %}
+{% block content %}
+<h1>Dossiers à examiner</h1>
+<ul>
+{% for p in pending %}
+  <li><a href="{% url 'sellers:review_detail' p.pk %}">{{ p.display_name }}</a> — {{ p.user.username }}, soumis le {{ p.updated_at|date:"d/m/Y H:i" }}</li>
+{% empty %}<li>Aucun dossier en attente.</li>{% endfor %}
+</ul>
+{% endblock %}

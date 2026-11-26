@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -21,12 +23,22 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'dev-only-change-me')
-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
-ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
+_DEV_KEY = 'dev-only-change-me'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', _DEV_KEY if DEBUG else '')
+if not DEBUG and (SECRET_KEY == _DEV_KEY or len(SECRET_KEY) < 50):
+    # Refuse to start rather than sign sessions and reset links with a public key.
+    raise ImproperlyConfigured(
+        'DJANGO_SECRET_KEY must be set to a random value of 50+ characters when DJANGO_DEBUG=0. '
+        'Generate one: python -c "import secrets; print(secrets.token_urlsafe(64))"'
+    )
+
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if h.strip()]
+if '*' in ALLOWED_HOSTS and not DEBUG:
+    raise ImproperlyConfigured('DJANGO_ALLOWED_HOSTS must list real host names, not "*".')
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
 
 
 # Application definition
@@ -43,6 +55,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "config.middleware.RequestSizeLimitMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -50,6 +63,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "config.middleware.SecurityHeadersMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -104,6 +118,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 10},
     },
     {
         "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
@@ -142,7 +157,55 @@ LOGIN_URL = 'accounts:login'
 LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'home'
 STATICFILES_DIRS = [BASE_DIR / 'static']
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# ---------------------------------------------------------------- security
+AUTHENTICATION_BACKENDS = ['accounts.security.ThrottledModelBackend']
+ADMIN_URL = os.environ.get('DJANGO_ADMIN_URL', 'admin/').strip('/') + '/'
+
+# Shared cache for rate limits. Use Redis in production (pip install redis).
+if os.environ.get('REDIS_URL'):
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+                          'LOCATION': os.environ['REDIS_URL']}}
+else:
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
+
+# Number of reverse proxies in front of Django that append to X-Forwarded-For (0 = none).
+TRUSTED_PROXY_COUNT = int(os.environ.get('TRUSTED_PROXY_COUNT', '0'))
+
+LOGIN_LIMITS = {'per_ip_user': 5, 'per_ip': 30, 'per_user': 50}  # failures per 15 min (per_user: per hour)
+RESET_LIMITS = {'per_ip': 5, 'per_email': 3}                     # per hour
+REGISTER_LIMIT_PER_IP_HOUR = 5
+SMS_LIMITS = {'per_phone_hour': 5, 'per_ip_hour': 10, 'global_day': int(os.environ.get('SMS_DAILY_CAP', '500'))}
+PHONE_VERIFY_MAX_PER_HOUR = 15
+
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 7          # members: one week
+STAFF_SESSION_SECONDS = 60 * 60 * 8            # reviewers / staff: one working day
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_HTTPONLY = True
+CSRF_COOKIE_SAMESITE = 'Lax'
+PASSWORD_RESET_TIMEOUT = 60 * 60               # reset links live one hour, not three days
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin'
+X_FRAME_OPTIONS = 'DENY'
+
+MAX_REQUEST_BYTES = 12 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 1 * 1024 * 1024  # non-file form data
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 200
+DATA_UPLOAD_MAX_NUMBER_FILES = 4
+
+SECURITY_CONTACT = os.environ.get('SECURITY_CONTACT', 'mailto:security@carthex.tn')
+SECURITY_TXT_EXPIRES = os.environ.get('SECURITY_TXT_EXPIRES', '2027-11-30T23:00:00.000Z')
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'loggers': {
+        'carthex.security': {'handlers': ['console'], 'level': 'WARNING'},
+        'django.security': {'handlers': ['console'], 'level': 'WARNING'},
+    },
+}
 
 # Phone verification (SMS). In development the code is printed to the console.
 SMS_BACKEND = os.environ.get('SMS_BACKEND', 'accounts.sms.ConsoleSMSBackend')
@@ -155,10 +218,21 @@ EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.conso
 if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    # __Host- cookies cannot be set by a sub-domain or over plain HTTP.
+    SESSION_COOKIE_NAME = '__Host-sessionid'
+    CSRF_COOKIE_NAME = '__Host-csrftoken'
     SECURE_SSL_REDIRECT = os.environ.get('DJANGO_SSL_REDIRECT', '1') == '1'
+    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', str(60 * 60 * 24 * 365)))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = os.environ.get('DJANGO_HSTS_PRELOAD', '0') == '1'
+    if os.environ.get('DJANGO_BEHIND_HTTPS_PROXY') == '1':
+        SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Seller identity documents: stored OUTSIDE any public folder, served only through a permission-checked view.
 PRIVATE_MEDIA_ROOT = Path(os.environ.get('PRIVATE_MEDIA_ROOT', BASE_DIR / 'private_media'))
 ID_DOC_MAX_BYTES = 5 * 1024 * 1024
+ID_DOC_MAX_PIXELS = 40_000_000  # refuse "decompression bomb" images
 # Days after a decision (approve/reject) before ID files are deleted. TO CONFIRM with INPDP rules / supervisor.
 ID_DOC_RETENTION_DAYS = 30
+# A file sent back for corrections keeps its documents this long; then they are purged too.
+ID_DOC_CORRECTION_DAYS = 30

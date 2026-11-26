@@ -12,7 +12,15 @@ python manage.py createsuperuser   # asks for username, email, password
 python manage.py runserver
 ```
 Open http://127.0.0.1:8000 . SMS codes are **printed in the terminal** in development.
-Admin panel: http://127.0.0.1:8000/admin/
+Admin panel: http://127.0.0.1:8000/admin/ — CartheX dashboard: http://127.0.0.1:8000/tableau-de-bord/
+
+### Demo data (admin account included)
+```
+python manage.py seed_demo --password "Choose-A-Password-1"
+```
+Creates `admin` (super-administrator), `moderatrice`, `agent.cod`, three verified sellers (`sami`, `leila`, `karim`),
+three buyers (`amina`, `youssef`, `nour`), 16 listings with photos, likes, comments, orders at every step and reviews.
+All accounts use the password you pass (a random one is printed otherwise). Refuses to run with `DJANGO_DEBUG=0`.
 
 ## Tests
 ```
@@ -79,8 +87,35 @@ npm run build      # writes static/js/emblem3d.js
 2. Account B = your superuser (private window): log in, open "Revue vendeurs", open the file, approve.
 3. Back on account A: home shows "Vendeur vérifié"; public page at /vendeurs/profil/<username>/.
 
-## Next (Week 3): E3 listings
-Listings with photos, category, condition, price, one unit; only verified sellers can publish.
+## Done (Week 3, E3 listings)
+- `/annonces/publier/`: only **verified sellers** publish. Title, category (9 defaults), condition, price in DT (millimes allowed), governorate, description, 1 to 5 photos
+- **One unit per listing**: no quantity. Statuses: en vente → réservé → vendu, or retiré (by the seller) / retiré par la modération
+- Photos: JPG/PNG/WebP, 4 MB each, content checked, decoded and **re-encoded to JPEG** (GPS/EXIF removed, hidden payloads destroyed, bombs refused), random names, 640 px thumbnails for cards
+- Price and photos are frozen while a buyer holds the item; sellers edit, withdraw and re-list from **Mes annonces**
+- Public seller page now shows the seller's listings, average rating and buyer reviews
+
+## Done (Week 4, E4 catalogue + orders)
+- **Catalogue** `/annonces/`: search (title, description, category), filters (category, governorate, condition, price range, available only), sort (recent, price, most liked), pagination; only active verified sellers' listings appear
+- **Reserve + cash on delivery**: buyer with a verified phone (RM01) reserves the single unit and gives an address; a COD agent calls to confirm; the seller ships; the buyer (or agent) marks it delivered → listing sold. Cancelling puts the item back on sale
+- The database guarantees **one open order per listing**; a buyer can hold 5 open orders at most; 10 reservations per day
+- The seller only sees the full address **after** the phone confirmation; every step is in an append-only order history
+- **Reviews**: after delivery the buyer rates the seller once (1–5 + comment)
+
+## Done (member home, social)
+- **Accueil** for signed-in members: progress, search, shortcuts (orders, favourites, listings, sales), orders in progress, categories, new listings, near you (same governorate), most liked, favourites, questions on my listings
+- **Likes / favourites** (heart on every card), **comments** under each listing (verified phone required, seller replies marked "Vendeur", 10 per 10 min), **Mon espace** hub, **Mes commandes / Mes ventes**
+
+## Done (admin dashboard) `/tableau-de-bord/`
+| Role | Sees |
+|---|---|
+| Agent COD | overview, COD order queue (call, confirm, deliver, cancel with reason) |
+| Moderator | overview, seller files (approve/correct/refuse, as before), listings moderation, comments and reviews moderation |
+| Admin / superuser | all of the above + users (search, roles, suspend/reactivate with reason) + journal |
+
+- KPIs (members, verified sellers, listings, open orders, delivered this month and cash collected), 14-day sign-up and order charts
+- Only a superuser can create or change an administrator; nobody edits their own account; every action goes to an append-only **journal**
+- Hiding a reserved listing cancels the buyer's order automatically
+- **124 automated tests** (46 new: permissions per role, order state machine, photo sanitising, search, moderation)
 
 ## Before production
 Run `python manage.py check --deploy` until it is clean. Set:
@@ -97,4 +132,4 @@ Run `python manage.py check --deploy` until it is clean. Set:
 | `PRIVATE_MEDIA_ROOT` | ID documents folder, outside the web root |
 | `SECURITY_CONTACT` | address shown in `/.well-known/security.txt` |
 
-In nginx also set `client_max_body_size 12m;`. Run `purge_id_documents` daily (cron). Turn on 2-factor login for staff before opening to the public (not built yet).
+In nginx also set `client_max_body_size 22m;` (5 listing photos) and serve `MEDIA_ROOT` at `/media/` (only `listings/` lives there; ID documents stay in `PRIVATE_MEDIA_ROOT`). Run `purge_id_documents` daily (cron). Turn on 2-factor login for staff before opening to the public (not built yet).

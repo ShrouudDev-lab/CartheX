@@ -1,0 +1,24 @@
+{% load carthex %}
+<article class="card{% if x.status == 'reserved' %} card--reserved{% endif %}">
+  <a class="card__link" href="{% url 'listings:detail' x.pk %}">
+    <div class="card__media">
+      {% with p=x.photos.all.0 %}{% if p %}<img src="{{ p.thumb.url }}" width="640" height="480" alt="" loading="lazy">{% endif %}{% endwith %}
+      {% if x.status == 'reserved' %}<span class="badge badge--reserved">Réservé</span>{% elif x.condition == 'new' %}<span class="badge">Neuf</span>{% endif %}
+    </div>
+    <div class="card__body">
+      <p class="card__price">{{ x.price|dt }}</p>
+      <h3 class="card__title">{{ x.title }}</h3>
+      <p class="card__meta">{{ x.city }} · {{ x.get_condition_display }}</p>
+    </div>
+  </a>
+  {% if user.is_authenticated and x.seller_id != user.pk %}
+  <form class="card__like" method="post" action="{% url 'listings:like' x.pk %}">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button class="like{% if x.pk in liked %} is-on{% endif %}" type="submit" aria-pressed="{% if x.pk in liked %}true{% else %}false{% endif %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z"/></svg>
+      <span class="visually-hidden">{% if x.pk in liked %}Retirer des favoris{% else %}Ajouter aux favoris{% endif %} : {{ x.title }}</span>
+      {% if x.like_total %}<span class="like__n" aria-hidden="true">{{ x.like_total }}</span>{% endif %}
+    </button>
+  </form>
+  {% endif %}
+</article>

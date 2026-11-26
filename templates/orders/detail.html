@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% load carthex %}
+{% block title %}Commande {{ order.reference }}{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Commande {{ order.reference }}</h1>
+      <p>{{ order.title }} · passée le {{ order.created_at|date:"j F Y à H:i" }}</p>
+    </div>
+    {% include 'orders/_status.html' with o=order %}
+  </div>
+
+  <ol class="stepper" aria-label="Avancement">
+    {% with s=order.status %}
+    <li class="{% if s == 'cancelled' %}is-off{% else %}is-done{% endif %}">Réservée</li>
+    <li class="{% if s == 'confirmed' or s == 'shipped' or s == 'delivered' %}is-done{% elif s == 'pending' %}is-current{% else %}is-off{% endif %}">Confirmée par téléphone</li>
+    <li class="{% if s == 'shipped' or s == 'delivered' %}is-done{% elif s == 'confirmed' %}is-current{% else %}is-off{% endif %}">Expédiée</li>
+    <li class="{% if s == 'delivered' %}is-done{% elif s == 'shipped' %}is-current{% else %}is-off{% endif %}">Livrée et payée</li>
+    {% endwith %}
+  </ol>
+
+  <div class="two-col">
+    <div>
+      <div class="panel panel--mint">
+        {% if order.status == 'pending' %}
+          {% if role == 'buyer' %}<p>Un agent CartheX va vous appeler au <strong>{{ order.phone }}</strong> pour confirmer la commande et vous annoncer les frais de livraison.</p>
+          {% elif role == 'seller' %}<p>Un acheteur a réservé votre article. Attendez la confirmation par téléphone avant de l’emballer : l’adresse complète s’affiche à ce moment-là.</p>
+          {% else %}<p>Appelez l’acheteur au <a href="tel:{{ order.phone }}"><strong>{{ order.phone }}</strong></a> pour confirmer la commande, l’adresse et les frais de livraison.</p>{% endif %}
+        {% elif order.status == 'confirmed' %}
+          {% if role == 'seller' %}<p>Commande confirmée. Préparez le colis et remettez-le au livreur, puis indiquez-le ci-dessous.</p>{% else %}<p>Commande confirmée. Le vendeur prépare l’envoi.</p>{% endif %}
+        {% elif order.status == 'shipped' %}
+          {% if role == 'buyer' %}<p>Le colis est en route. Vérifiez l’article devant le livreur, payez <strong>{{ order.price|dt }}</strong> + livraison, puis confirmez la réception.</p>{% else %}<p>Le colis est chez le livreur.</p>{% endif %}
+        {% elif order.status == 'delivered' %}<p>Livrée et payée. Merci d’avoir acheté sur CartheX.</p>
+        {% else %}<p>Commande annulée{% if order.cancel_reason %} : {{ order.cancel_reason }}{% endif %}.</p>{% endif %}
+
+        {% if actions %}
+        <div class="order-actions">
+          {% for a in actions %}
+            <form method="post" action="{% url 'orders:action' order.pk %}" class="order-action{% if a == 'cancel' %} order-action--cancel{% endif %}">{% csrf_token %}
+              <input type="hidden" name="action" value="{{ a }}">
+              {% if a == 'cancel' %}
+                {% if role != 'buyer' %}<label class="visually-hidden" for="reason-{{ a }}">Motif</label><input id="reason-{{ a }}" type="text" name="reason" maxlength="300" placeholder="Motif de l’annulation" required>{% endif %}
+                <button class="button button--ghost button--danger" type="submit" data-confirm="Confirmer l’annulation">Annuler la commande</button>
+              {% elif a == 'confirm' %}<button class="button" type="submit">Acheteur joint : confirmer</button>
+              {% elif a == 'ship' %}<button class="button" type="submit">J’ai remis le colis au livreur</button>
+              {% elif a == 'deliver' %}<button class="button" type="submit">Livrée et payée</button>
+              {% elif a == 'received' %}<button class="button" type="submit">J’ai reçu l’article et payé</button>{% endif %}
+            </form>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      {% if review_form %}
+      <section class="panel section--tight" aria-labelledby="rev">
+        <h2 id="rev">Notez le vendeur</h2>
+        <p class="muted">Votre avis aide les autres acheteurs. Il est publié sur la page de {{ order.seller.seller_profile.display_name }}.</p>
+        <form class="form" method="post" action="{% url 'orders:review' order.pk %}">
+          {% include 'accounts/_form.html' with form=review_form %}
+          <div><button class="button" type="submit">Publier mon avis</button></div>
+        </form>
+      </section>
+      {% elif review %}
+      <section class="panel section--tight"><h2>Votre avis</h2><p><span class="stars">{% star_row review.rating %}</span> {{ review.rating }}/5</p>{% if review.comment %}<p>{{ review.comment|linebreaksbr }}</p>{% endif %}</section>
+      {% endif %}
+
+      <section class="panel section--tight" aria-labelledby="hist">
+        <h2 id="hist">Historique</h2>
+        <ol class="timeline">
+          {% for e in events %}<li><span class="timeline__what">{{ e.get_status_display }}</span><span class="timeline__meta">{{ e.created_at|date:"j M Y, H:i" }}{% if role == 'staff' %} · {{ e.actor.username }}{% endif %}</span>{% if e.note %}<p class="timeline__reason">{{ e.note }}</p>{% endif %}</li>{% endfor %}
+        </ol>
+      </section>
+    </div>
+
+    <aside class="panel">
+      <h2>Récapitulatif</h2>
+      <dl class="facts">
+        <dt>Article</dt><dd><a href="{% url 'listings:detail' order.listing_id %}">{{ order.title }}</a></dd>
+        <dt>À payer</dt><dd><strong>{{ order.price|dt }}</strong> + livraison</dd>
+        <dt>Vendeur</dt><dd><a href="{% url 'sellers:profile' order.seller.username %}">{{ order.seller.seller_profile.display_name }}</a></dd>
+        <dt>Livraison</dt><dd>{% if show_address %}{{ order.full_name }}<br>{{ order.address }}<br>{{ order.city }}{% if order.note %}<br><small>{{ order.note }}</small>{% endif %}{% else %}{{ order.city }} <small>(adresse visible après confirmation)</small>{% endif %}</dd>
+        {% if role != 'seller' or show_address %}<dt>Téléphone</dt><dd>{% if role == 'staff' %}<a href="tel:{{ order.phone }}">{{ order.phone }}</a>{% else %}{{ order.phone }}{% endif %}</dd>{% endif %}
+      </dl>
+    </aside>
+  </div>
+</div>
+{% endblock %}

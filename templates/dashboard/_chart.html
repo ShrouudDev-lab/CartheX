@@ -1,0 +1,14 @@
+{% load l10n %}<figure class="chart">
+  <figcaption><strong>{{ title }}</strong><span>{{ c.total }} sur 14 jours</span></figcaption>
+  {% localize off %}<svg viewBox="0 0 {{ c.width }} {{ c.height }}" role="img" aria-label="{{ title }} : {{ c.total }} sur 14 jours, maximum {{ c.max }} par jour">
+    <line class="chart__base" x1="0" x2="{{ c.width }}" y1="{{ c.base }}" y2="{{ c.base }}"/>
+    {% for b in c.bars %}
+    <g class="chart__bar">
+      <rect class="chart__hit" x="{{ b.x }}" y="0" width="{{ b.w }}" height="{{ c.base }}"/>
+      {% if b.h %}<rect class="chart__mark" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="3"/>{% endif %}
+      <title>{{ b.day|date:"D j M" }} : {{ b.n }}</title>
+      {% if b.label %}<text class="chart__label" x="{{ b.tx }}" y="{{ c.label_y }}" text-anchor="middle">{{ b.day|date:"j M" }}</text>{% endif %}
+    </g>
+    {% endfor %}
+  </svg>{% endlocalize %}
+</figure>

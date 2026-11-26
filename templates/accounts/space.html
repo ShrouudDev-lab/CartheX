@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% load carthex %}
+{% block title %}Mon espace{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Mon espace</h1>
+      <p>{{ user.username }} · {{ user.phone|default:"sans téléphone" }}{% if user.phone_verified %} <span class="tick">vérifié</span>{% endif %} · {{ user.city }}</p>
+    </div>
+    {% if user.is_verified_seller %}<a class="button" href="{% url 'listings:create' %}">Publier une annonce</a>{% endif %}
+  </div>
+
+  <ul class="tiles">
+    <li><a class="tile" href="{% url 'orders:mine' %}"><span class="tile__n">{{ n_orders }}</span><span class="tile__label">Achats</span></a></li>
+    <li><a class="tile" href="{% url 'orders:sales' %}"><span class="tile__n">{{ n_sales }}</span><span class="tile__label">Ventes</span></a></li>
+    <li><a class="tile" href="{% url 'listings:mine' %}"><span class="tile__n">{{ n_listings }}</span><span class="tile__label">Annonces</span></a></li>
+    <li><a class="tile" href="{% url 'listings:favorites' %}"><span class="tile__n">{{ n_favorites }}</span><span class="tile__label">Favoris</span></a></li>
+  </ul>
+
+  <div class="two-col section">
+    <section class="panel" aria-labelledby="sp-orders">
+      <div class="section-head"><h2 id="sp-orders">Derniers achats</h2><a href="{% url 'orders:mine' %}">Tout voir</a></div>
+      {% if orders %}<ul class="tracks">{% for o in orders %}<li><a class="track" href="{% url 'orders:detail' o.pk %}"><span><strong>{{ o.title }}</strong><small>{{ o.reference }} · {{ o.price|dt }}</small></span>{% include 'orders/_status.html' %}</a></li>{% endfor %}</ul>
+      {% else %}<p class="muted">Aucun achat pour l’instant. <a href="{% url 'listings:catalogue' %}">Parcourir les annonces</a></p>{% endif %}
+    </section>
+
+    <section class="panel" aria-labelledby="sp-seller">
+      <h2 id="sp-seller">Vendre sur CartheX</h2>
+      {% if profile %}
+        <p><span class="pill pill--{{ profile.status }}">{{ profile.get_status_display }}</span></p>
+        {% if profile.is_verified %}
+          <p class="muted">Votre page publique montre vos annonces et les avis de vos acheteurs.</p>
+          <div class="actions actions--tight"><a class="button button--ghost" href="{% url 'sellers:profile' user.username %}">Ma page publique</a><a class="button button--ghost" href="{% url 'orders:sales' %}">Mes ventes</a></div>
+        {% else %}<div class="actions actions--tight"><a class="button button--ghost" href="{% url 'sellers:status' %}">Voir mon dossier vendeur</a></div>{% endif %}
+      {% elif user.phone_verified %}
+        <p class="muted">Faites vérifier votre identité (deux photos de votre carte) pour publier des annonces.</p>
+        <div class="actions actions--tight"><a class="button" href="{% url 'sellers:apply' %}">Devenir vendeur vérifié</a></div>
+      {% else %}
+        <p class="muted">Vérifiez d’abord votre téléphone, puis votre identité.</p>
+        {% if user.phone %}<div class="actions actions--tight"><a class="button" href="{% url 'accounts:verify_phone' %}">Vérifier mon téléphone</a></div>{% endif %}
+      {% endif %}
+    </section>
+  </div>
+
+  {% if sales %}
+  <section class="panel section" aria-labelledby="sp-sales">
+    <div class="section-head"><h2 id="sp-sales">Dernières ventes</h2><a href="{% url 'orders:sales' %}">Tout voir</a></div>
+    <ul class="tracks">{% for o in sales %}<li><a class="track" href="{% url 'orders:detail' o.pk %}"><span><strong>{{ o.title }}</strong><small>{{ o.reference }} · {{ o.price|dt }}</small></span>{% include 'orders/_status.html' %}</a></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

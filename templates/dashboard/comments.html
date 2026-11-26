@@ -1,0 +1,52 @@
+{% extends 'dashboard/base.html' %}
+{% load carthex %}
+{% block title %}Commentaires et avis{% endblock %}
+{% block dash %}
+<div class="page-head"><div><h1 class="page-title">Commentaires et avis</h1><p>Masquer plutôt que supprimer : l’auteur et le motif restent au journal.</p></div></div>
+<nav class="tabs" aria-label="Filtre">
+  <a href="?"{% if show != 'masques' %} aria-current="page"{% endif %}>Tous les commentaires</a>
+  <a href="?vue=masques"{% if show == 'masques' %} aria-current="page"{% endif %}>Masqués</a>
+</nav>
+<div class="panel">
+  {% if page.object_list %}
+  <ul class="comments comments--mod">
+    {% for c in page.object_list %}
+    <li class="comment{% if c.hidden %} comment--hidden{% endif %}">
+      <span class="comment__avatar" aria-hidden="true">{{ c.author.username|slice:":1"|upper }}</span>
+      <div class="comment__body">
+        <p class="comment__who"><strong>{{ c.author.username }}</strong> sur <a href="{% url 'listings:detail' c.listing_id %}#commentaires">{{ c.listing.title }}</a> <time>{{ c.created_at|timesince }}</time></p>
+        <p>{{ c.body|linebreaksbr }}</p>
+        {% if c.hidden %}<p class="muted">Masqué par {{ c.hidden_by.username|default:"la modération" }} : {{ c.hidden_reason }}</p>{% endif %}
+      </div>
+      <form class="inline-form inline-form--row" method="post" action="{% url 'dashboard:comment_moderate' c.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        {% if c.hidden %}<button class="button button--ghost" type="submit">Rétablir</button>
+        {% else %}<label class="visually-hidden" for="cr{{ c.pk }}">Motif</label><input id="cr{{ c.pk }}" type="text" name="reason" maxlength="200" placeholder="Motif"><button class="button button--ghost button--danger" type="submit">Masquer</button>{% endif %}
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted">Aucun commentaire.</p>{% endif %}
+</div>
+{% include 'dashboard/_pager.html' %}
+
+<section class="section--tight">
+  <h2>Derniers avis sur les vendeurs</h2>
+  <div class="panel">
+  {% if reviews %}
+  <table class="queue">
+    <thead><tr><th scope="col">Avis</th><th scope="col">Vendeur</th><th scope="col">Commande</th><th scope="col"><span class="visually-hidden">Modération</span></th></tr></thead>
+    <tbody>
+    {% for r in reviews %}
+    <tr{% if r.hidden %} class="is-muted"{% endif %}>
+      <td><span class="stars">{% star_row r.rating %}</span> <strong>{{ r.author.username }}</strong>{% if r.comment %}<small class="block">{{ r.comment|truncatechars:120 }}</small>{% endif %}</td>
+      <td>{{ r.seller.username }}</td>
+      <td>{{ r.order.reference }}</td>
+      <td><form method="post" action="{% url 'dashboard:review_hide' r.pk %}">{% csrf_token %}<button class="button button--ghost{% if not r.hidden %} button--danger{% endif %}" type="submit">{% if r.hidden %}Rétablir{% else %}Masquer{% endif %}</button></form></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">Aucun avis pour l’instant.</p>{% endif %}
+  </div>
+</section>
+{% endblock %}

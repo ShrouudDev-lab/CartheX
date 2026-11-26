@@ -16,7 +16,61 @@ from .sms import send_sms
 
 
 def home(request):
-    return render(request, 'home.html')
+    from django.db.models import Count
+    from listings.models import Category, Comment, Listing, liked_ids
+    from orders.models import Order
+
+    user = request.user
+    public = Listing.objects.public().for_cards()
+    ctx = {'categories': Category.objects.all()}
+    if not user.is_authenticated:
+        latest = list(public.filter(status=Listing.Status.ACTIVE)[:10])
+        ctx.update(latest=latest, liked=set())
+        return render(request, 'home.html', ctx)
+
+    from listings.places import closest_governorate
+    city = closest_governorate(user.city)
+    latest = list(public.filter(status=Listing.Status.ACTIVE).exclude(seller=user)[:10])
+    nearby = list(public.filter(status=Listing.Status.ACTIVE, city=city).exclude(seller=user)[:4])
+    popular = list(public.filter(status=Listing.Status.ACTIVE).exclude(seller=user)
+                   .filter(like_total__gt=0).order_by('-like_total', '-created_at')[:4])
+    favorites = list(public.filter(likes__user=user).order_by('-likes__created_at')[:4])
+    open_orders = list(Order.objects.filter(buyer=user, status__in=Order.OPEN).select_related('listing')[:3])
+    seller = user.is_verified_seller
+    ctx.update(
+        city=city, latest=latest, nearby=nearby, popular=popular, favorites=favorites,
+        liked=liked_ids(user, latest + nearby + popular + favorites), open_orders=open_orders,
+        to_review=Order.objects.filter(buyer=user, status=Order.Status.DELIVERED, review__isnull=True).count(),
+        stats={
+            'orders': Order.objects.filter(buyer=user, status__in=Order.OPEN).count(),
+            'favorites': user.likes.count(),
+            'listings': user.listings.filter(status__in=[Listing.Status.ACTIVE, Listing.Status.RESERVED]).count() if seller else 0,
+            'sales_pending': Order.objects.filter(seller=user, status__in=Order.OPEN).count() if seller else 0,
+        },
+        seller=seller,
+        questions=(Comment.objects.visible().filter(listing__seller=user).exclude(author=user)
+                   .select_related('author', 'listing').order_by('-created_at')[:4]) if seller else [],
+    )
+    return render(request, 'home.html', ctx)
+
+
+@login_required
+def space(request):
+    """Mon espace: everything a member owns in one place."""
+    from listings.models import Listing
+    from orders.models import Order
+
+    user = request.user
+    return render(request, 'accounts/space.html', {
+        'orders': Order.objects.filter(buyer=user).select_related('listing')[:5],
+        'sales': Order.objects.filter(seller=user).select_related('listing')[:5],
+        'listings': user.listings.prefetch_related('photos')[:6],
+        'n_listings': user.listings.exclude(status=Listing.Status.ARCHIVED).count(),
+        'n_favorites': user.likes.count(),
+        'n_orders': Order.objects.filter(buyer=user).count(),
+        'n_sales': Order.objects.filter(seller=user).count(),
+        'profile': getattr(user, 'seller_profile', None),
+    })
 
 
 def _sms_allowed(request, user) -> bool:

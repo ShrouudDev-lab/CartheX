@@ -1,0 +1,31 @@
+{% extends 'dashboard/base.html' %}
+{% load carthex %}
+{% block title %}Dossiers vendeurs{% endblock %}
+{% block dash %}
+<div class="page-head"><div><h1 class="page-title">Dossiers vendeurs</h1><p>Approuver, demander une correction ou refuser. La décision se prend sur la fiche du dossier, pièces en main.</p></div></div>
+<nav class="tabs" aria-label="Statut">
+  {% for value, label in statuses %}<a href="?statut={{ value }}"{% if status == value %} aria-current="page"{% endif %}>{{ label }} <span class="count count--soft">{{ counts|get_count:value }}</span></a>{% endfor %}
+  <a href="?statut=tous"{% if status == 'tous' %} aria-current="page"{% endif %}>Tous</a>
+</nav>
+{% include 'dashboard/_filters.html' with placeholder="Nom affiché ou identifiant" status_param=1 %}
+<div class="panel">
+  {% if page.object_list %}
+  <table class="queue">
+    <thead><tr><th scope="col">Vendeur</th><th scope="col">Compte</th><th scope="col">Statut</th><th scope="col">Annonces</th><th scope="col">Mis à jour</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+    <tbody>
+    {% for p in page.object_list %}
+      <tr>
+        <td class="queue__name">{{ p.display_name }}</td>
+        <td><a href="{% if user.is_admin %}{% url 'dashboard:user' p.user_id %}{% else %}#{% endif %}">{{ p.user.username }}</a></td>
+        <td><span class="pill pill--{{ p.status }}">{{ p.get_status_display }}</span></td>
+        <td>{{ p.n_listings }}</td>
+        <td>{{ p.updated_at|date:"j M Y, H:i" }}</td>
+        <td><a class="button {% if p.status == 'pending' %}{% else %}button--ghost{% endif %}" href="{% url 'sellers:review_detail' p.pk %}">{% if p.status == 'pending' %}Examiner{% else %}Ouvrir{% endif %}<span class="visually-hidden"> {{ p.display_name }}</span></a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">Aucun dossier ici.</p>{% endif %}
+</div>
+{% include 'dashboard/_pager.html' %}
+{% endblock %}

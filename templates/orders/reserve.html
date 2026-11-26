@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% load carthex %}
+{% block title %}Réserver {{ listing.title }}{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="two-col">
+    <div>
+      <h1 class="page-title">Réserver l’article</h1>
+      <p class="lede">Rien à payer maintenant. Un agent CartheX vous appelle au {{ user.phone }} pour confirmer, puis vous payez au livreur.</p>
+      <form class="form panel" method="post" novalidate>
+        {% include 'accounts/_form.html' %}
+        <button class="button button--block" type="submit">Confirmer la réservation</button>
+      </form>
+    </div>
+    <aside class="panel panel--mint summary" aria-label="Récapitulatif">
+      {% with p=listing.photos.all.0 %}{% if p %}<img class="summary__img" src="{{ p.thumb.url }}" width="640" height="480" alt="">{% endif %}{% endwith %}
+      <h2>{{ listing.title }}</h2>
+      <dl class="facts">
+        <dt>Vendeur</dt><dd>{{ listing.seller.seller_profile.display_name }} <span class="tick">vérifié</span></dd>
+        <dt>État</dt><dd>{{ listing.get_condition_display }}</dd>
+        <dt>Depuis</dt><dd>{{ listing.city }}</dd>
+        <dt>À payer à la livraison</dt><dd class="summary__price">{{ listing.price|dt }}</dd>
+      </dl>
+      <p class="muted">Les frais de livraison sont annoncés par l’agent au téléphone, avant toute confirmation.</p>
+    </aside>
+  </div>
+</div>
+{% endblock %}

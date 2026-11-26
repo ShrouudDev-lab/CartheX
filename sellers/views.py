@@ -113,4 +113,13 @@ def public_profile(request, username):
     profile = get_object_or_404(
         SellerProfile.objects.select_related('user'), user__username=username, status=Status.APPROVED
     )
-    return render(request, 'sellers/profile.html', {'profile': profile})
+    from listings.models import Listing, liked_ids
+    from listings.views import seller_rating
+    from orders.models import Review
+    listings = list(Listing.objects.public().for_cards().filter(seller=profile.user))
+    return render(request, 'sellers/profile.html', {
+        'profile': profile, 'listings': listings, 'liked': liked_ids(request.user, listings),
+        'rating': seller_rating(profile.user),
+        'reviews': Review.objects.filter(seller=profile.user, hidden=False).select_related('author', 'order')[:20],
+        'sold': Listing.objects.filter(seller=profile.user, status=Listing.Status.SOLD).count(),
+    })

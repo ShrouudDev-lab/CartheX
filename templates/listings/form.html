@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}{% if creating %}Publier une annonce{% else %}Modifier l’annonce{% endif %}{% endblock %}
+{% block content %}
+<div class="wrap wrap--narrow">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{% if creating %}Publier une annonce{% else %}Modifier l’annonce{% endif %}</h1>
+      <p>Un article, une annonce : dès qu’un acheteur le réserve, il disparaît des articles disponibles.</p>
+    </div>
+  </div>
+  <form class="form panel" method="post" enctype="multipart/form-data" novalidate>
+    {% include 'accounts/_form.html' %}
+    <div class="actions"><button class="button" type="submit">{% if creating %}Publier{% else %}Enregistrer{% endif %}</button>
+      <a class="button button--ghost" href="{% if listing %}{% url 'listings:detail' listing.pk %}{% else %}{% url 'listings:mine' %}{% endif %}">Annuler</a></div>
+  </form>
+</div>
+{% endblock %}

@@ -36,7 +36,43 @@ Without `POSTGRES_DB` the project uses SQLite.
 - `/vendeurs/revue/`: moderators/admins/superusers approve, ask for corrections, or refuse (reason mandatory); nobody can review their own file
 - Append-only history of every submission and decision; "Vendeur vérifié" badge and public page only after approval (RM02)
 - `python manage.py purge_id_documents` deletes ID files after `ID_DOC_RETENTION_DAYS` (30, to confirm); history stays. Run it daily when deployed
-- 37 automated tests in total
+- 39 automated tests at the end of week 2
+
+## Done (security hardening + new interface)
+Full attacker-style review, every finding fixed with a regression test (`accounts/tests_security.py`, `sellers/tests_security.py`). **78 tests in total.**
+
+| Attack found | Fix |
+|---|---|
+| Register a victim's phone number and never verify it: the real owner can never sign up | Only a *verified* number is reserved (partial unique constraint); squatters can't verify a number someone else already verified |
+| Scripted sign-ups make CartheX pay for thousands of SMS (SMS pumping) | Caps per account, per phone number, per IP and a global daily budget (`SMS_DAILY_CAP`) |
+| Unlimited password guessing, on the site and on `/admin/` | Lock after 5 failures per IP+account (15 min), plus per-IP and per-account caps; enforced in the auth backend, so the admin is covered |
+| Parallel requests each get "one more" SMS-code guess | Code check locks the database row |
+| Two moderators decide the same file at once; double-click resubmits | Row locks on decisions and submissions |
+| Document access log erased when files are purged or replaced | Log keeps a snapshot (owner, side, viewer, IP) and survives; history rows are append-only |
+| Files sent back for "corrections" were never purged | Every decision starts the retention clock (`ID_DOC_CORRECTION_DAYS`) |
+| ID photos kept GPS position and phone model in EXIF; image files could hide HTML/scripts | Photos are decoded and re-encoded (metadata gone, hidden payloads destroyed, decompression bombs refused); PDFs with JavaScript/launch actions refused; files stored 0600 |
+| No CSP, no Permissions-Policy; logged-in pages cached on shared computers | Strict CSP (no inline script or style), Permissions-Policy, CORP/COEP, `no-store` for signed-in pages, sandboxed document viewing |
+| Default `dev-only-change-me` secret key silently used in production | App refuses to start with `DJANGO_DEBUG=0` and no strong key, or with `ALLOWED_HOSTS=*` |
+| 5 GB upload accepted and spooled to disk | Requests over 12 MB refused (413) before parsing |
+| "Amen" vs "amen", "CartheX Officiel", right-to-left override tricks | Case-insensitive usernames, reserved names refused, invisible/bidi characters stripped |
+| Reset links valid 3 days; staff sessions as long as members' | Reset links 1 hour; reviewer sessions 8 hours; `__Host-` cookies and HSTS in production |
+
+Also: `/.well-known/security.txt`, security logging, custom error pages, and `python manage.py check --deploy` now flags anything unsafe left for go-live.
+
+## Done (brand identity and interface)
+- CartheX logo in the header, footer and browser tab
+- Light theme: white surfaces, black text, dark green brand colour, light green highlights; contrast checked (WCAG AA)
+- Home page for all of Tunisia, with a 3D crescent and star turning continuously (Three.js, self-hosted)
+- Progress bar showing each member's next step; redesigned sign-in, seller and moderator pages; custom error pages
+- Mobile-first, keyboard-accessible, reduced motion respected
+
+### Rebuilding the 3D emblem
+Only needed if you edit `frontend/emblem3d.js` (the built file is committed):
+```
+cd frontend
+npm install
+npm run build      # writes static/js/emblem3d.js
+```
 
 ### Try it by hand
 1. Account A (normal browser): register, verify phone, click "Devenir vendeur", upload two images.
@@ -47,4 +83,18 @@ Without `POSTGRES_DB` the project uses SQLite.
 Listings with photos, category, condition, price, one unit; only verified sellers can publish.
 
 ## Before production
-Set `DJANGO_DEBUG=0`, a real `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, and choose an SMS provider (`SMS_BACKEND`).
+Run `python manage.py check --deploy` until it is clean. Set:
+
+| Variable | Why |
+|---|---|
+| `DJANGO_DEBUG=0` | never show debug pages |
+| `DJANGO_SECRET_KEY` | 50+ random characters: `python -c "import secrets; print(secrets.token_urlsafe(64))"` |
+| `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` | your real domain(s) |
+| `SMS_BACKEND` | a real SMS provider (the console backend is refused by the deploy check) |
+| `REDIS_URL` (+ `pip install redis`) | shared rate-limit counters across workers |
+| `DJANGO_ADMIN_URL` | a private admin path instead of `/admin/` |
+| `TRUSTED_PROXY_COUNT`, `DJANGO_BEHIND_HTTPS_PROXY=1` | when behind nginx / a load balancer |
+| `PRIVATE_MEDIA_ROOT` | ID documents folder, outside the web root |
+| `SECURITY_CONTACT` | address shown in `/.well-known/security.txt` |
+
+In nginx also set `client_max_body_size 12m;`. Run `purge_id_documents` daily (cron). Turn on 2-factor login for staff before opening to the public (not built yet).

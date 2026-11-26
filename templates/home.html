@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block content %}
-<h1>Acheter et vendre en confiance à Gafsa</h1>
-<p>Vendeurs vérifiés, réservation de l’article, paiement à la livraison.</p>
+<h1>Acheter et vendre en confiance en Tunisie</h1>
+<p>Une marketplace tunisienne de confiance, avec des vendeurs vérifiés.</p>
 {% if not user.is_authenticated %}
   <p><a class="btn" href="{% url 'accounts:register' %}">Créer un compte</a></p>
 {% elif not user.phone %}
@@ -9,7 +9,7 @@
 {% elif not user.phone_verified %}
   <p>Vérifiez votre téléphone pour pouvoir commander.</p>
 {% else %}
-  <p>Compte prêt. Les annonces arrivent à la semaine 3 du plan.</p>
+  <p>Votre compte est prêt. Les annonces seront bientôt disponibles.</p>
   {% if user.seller_profile.is_verified %}
     <p><span class="badge">✔ Vendeur vérifié</span></p>
   {% elif user.seller_profile %}

@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Page introuvable{% endblock %}
+{% block content %}
+<div class="wrap error-page">
+  <p class="error-page__code" aria-hidden="true">404</p>
+  <h1 class="page-title">Page introuvable</h1>
+  <p class="lede">Le lien est peut-être ancien, ou la page n’existe plus.</p>
+  <div class="actions"><a class="button" href="/">Revenir à l’accueil</a></div>
+</div>
+{% endblock %}

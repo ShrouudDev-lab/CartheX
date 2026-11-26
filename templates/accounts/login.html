@@ -1,6 +1,13 @@
-{% extends 'base.html' %}
-{% block title %}Connexion{% endblock %}
-{% block content %}
-<h1>Connexion</h1>
-<form method="post">{% include "accounts/_form.html" %}<button class="btn">Se connecter</button></form><p><a href="{% url 'accounts:password_reset' %}">Mot de passe oublié ?</a></p>
+{% extends 'accounts/_auth.html' %}
+{% block title %}Se connecter{% endblock %}
+{% block aside_title %}Content de vous revoir.{% endblock %}
+{% block aside_text %}Vos réservations et votre dossier vendeur vous attendent.{% endblock %}
+{% block form %}
+<h2>Se connecter</h2>
+<form method="post" class="form" novalidate>
+  {% include "accounts/_form.html" %}
+  <button class="button button--block" type="submit">Se connecter</button>
+</form>
+<p class="after-form"><a href="{% url 'accounts:password_reset' %}">Mot de passe oublié ?</a></p>
+<p class="after-form">Pas encore de compte ? <a href="{% url 'accounts:register' %}">Créer un compte</a></p>
 {% endblock %}

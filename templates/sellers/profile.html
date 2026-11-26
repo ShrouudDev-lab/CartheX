@@ -1,7 +1,17 @@
 {% extends 'base.html' %}
-{% block title %}{{ profile.display_name }}{% endblock %}
+{% load static %}
+{% block meta %}<meta name="robots" content="index">{% endblock %}
+{% block title %}{{ profile.display_name }}, vendeur vérifié{% endblock %}
 {% block content %}
-<h1>{{ profile.display_name }} <span class="badge">✔ Vendeur vérifié</span></h1>
-{% if profile.bio %}<p>{{ profile.bio }}</p>{% endif %}
-<p><small>Membre depuis {{ profile.user.date_joined|date:"F Y" }}. Identité vérifiée par l’équipe CartheX.</small></p>
+<div class="wrap wrap--narrow">
+  <div class="profile">
+    <img class="profile__mark" src="{% static 'img/brand/emblem-poster.webp' %}" width="960" height="840" alt="">
+    <div>
+      <h1>{{ profile.display_name }}</h1>
+      <p><span class="pill pill--approved">Vendeur vérifié</span></p>
+      <p>Identité contrôlée par l’équipe CartheX. Membre depuis {{ profile.user.date_joined|date:"F Y" }}.</p>
+    </div>
+  </div>
+  {% if profile.bio %}<section class="panel section"><h2>Présentation</h2><p>{{ profile.bio|linebreaksbr }}</p></section>{% endif %}
+</div>
 {% endblock %}

@@ -1,21 +1,96 @@
 {% extends 'base.html' %}
+{% load static %}
+{% block title %}La marketplace tunisienne des vendeurs vérifiés{% endblock %}
+{% block head_extra %}<link rel="preload" href="{% static 'img/brand/emblem-poster.webp' %}" as="image">{% endblock %}
 {% block content %}
-<h1>Acheter et vendre en confiance à Gafsa</h1>
-<p>Vendeurs vérifiés, réservation de l’article, paiement à la livraison.</p>
+<section class="hero{% if user.is_authenticated %} hero--fill{% endif %}" aria-labelledby="hero-title">
+  <div class="hero__inner">
+    <div class="hero__copy">
+      {% if not user.is_authenticated %}
+        <h1 class="hero__title" id="hero-title">
+          <span class="line"><span>La marketplace</span></span>
+          <span class="line"><span>tunisienne des</span></span>
+          <span class="line"><span>vendeurs vérifiés.</span></span>
+        </h1>
+        <div class="hero__fade">
+          <p class="hero__text">Partout en Tunisie, chaque vendeur fait contrôler son identité avant de publier une annonce. Vous réservez l’article et vous payez à la livraison, sans avance.</p>
+          <div class="actions">
+            <a class="button" href="{% url 'accounts:register' %}">Créer un compte</a>
+            <a class="button button--ghost" href="{% url 'accounts:login' %}">Se connecter</a>
+          </div>
+          <ul class="proof" aria-label="Nos garanties">
+            <li>Identité des vendeurs vérifiée</li>
+            <li>Paiement à la livraison</li>
+            <li>Numéro confirmé par SMS</li>
+          </ul>
+        </div>
+      {% else %}
+        <h1 class="hero__title" id="hero-title">
+          <span class="line"><span>Bonjour {{ user.username }}.</span></span>
+        </h1>
+        <div class="hero__fade">
+          {% if not user.phone %}
+            <p class="hero__text">Compte d’administration, sans téléphone. Les dossiers vendeurs vous attendent dans la revue.</p>
+            {% if user.is_reviewer %}<div class="actions"><a class="button" href="{% url 'sellers:review_list' %}">Ouvrir la revue vendeurs</a></div>{% endif %}
+          {% else %}
+            {% with sp=user.seller_profile %}
+            {% if not user.phone_verified %}
+              <p class="hero__text">Il reste une étape pour pouvoir commander : confirmer votre numéro avec le code reçu par SMS.</p>
+              <div class="actions"><a class="button" href="{% url 'accounts:verify_phone' %}">Entrer mon code SMS</a></div>
+            {% elif sp.is_verified %}
+              <p class="hero__text">Votre identité est vérifiée. Les acheteurs voient le badge « Vendeur vérifié » sur votre page. La publication d’annonces arrive bientôt.</p>
+              <div class="actions"><a class="button" href="{% url 'sellers:profile' user.username %}">Voir ma page publique</a></div>
+            {% elif sp %}
+              <p class="hero__text">
+                {% if sp.status == 'pending' %}Votre dossier vendeur est entre les mains d’un modérateur. Vous recevrez sa décision rapidement.
+                {% elif sp.status == 'correction' %}Le modérateur vous demande une correction. Lisez son message, puis renvoyez vos documents.
+                {% else %}Votre dossier a été refusé. Le motif est indiqué dans votre dossier ; vous pouvez en envoyer un nouveau.{% endif %}
+              </p>
+              <div class="actions"><a class="button" href="{% url 'sellers:status' %}">Voir mon dossier vendeur</a></div>
+            {% else %}
+              <p class="hero__text">Votre compte est prêt pour acheter. Pour vendre, faites vérifier votre identité : il suffit de deux photos de votre carte.</p>
+              <div class="actions"><a class="button" href="{% url 'sellers:apply' %}">Devenir vendeur vérifié</a></div>
+            {% endif %}
+            <ol class="rail" aria-label="Votre progression">
+              <li class="rail__item is-done"><strong>Compte créé</strong>Inscription terminée</li>
+              <li class="rail__item {% if user.phone_verified %}is-done{% else %}is-current{% endif %}"><strong>Téléphone vérifié</strong>{% if user.phone_verified %}Vous pouvez commander{% else %}Code SMS à saisir{% endif %}</li>
+              <li class="rail__item {% if sp.is_verified %}is-done{% elif sp %}is-current{% endif %}"><strong>Vendeur vérifié</strong>{% if sp.is_verified %}Badge obtenu{% elif sp %}{{ sp.get_status_display }}{% else %}Facultatif{% endif %}</li>
+            </ol>
+            {% endwith %}
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+    <div class="hero__stage">
+      <span class="orbit orbit--2" aria-hidden="true"></span>
+      <span class="orbit" aria-hidden="true"></span>
+      <div class="emblem3d">
+        <img class="emblem3d__poster" src="{% static 'img/brand/emblem-poster.webp' %}" width="960" height="840" alt="Croissant et étoile de CartheX en métal poli">
+      </div>
+    </div>
+  </div>
+</section>
+
 {% if not user.is_authenticated %}
-  <p><a class="btn" href="{% url 'accounts:register' %}">Créer un compte</a></p>
-{% elif not user.phone %}
-  <p>Compte d’administration (sans téléphone).</p>
-{% elif not user.phone_verified %}
-  <p>Vérifiez votre téléphone pour pouvoir commander.</p>
-{% else %}
-  <p>Compte prêt. Les annonces arrivent à la semaine 3 du plan.</p>
-  {% if user.seller_profile.is_verified %}
-    <p><span class="badge">✔ Vendeur vérifié</span></p>
-  {% elif user.seller_profile %}
-    <p><a class="btn" href="{% url 'sellers:status' %}">Voir mon dossier vendeur</a></p>
-  {% else %}
-    <p><a class="btn" href="{% url 'sellers:apply' %}">Devenir vendeur</a></p>
-  {% endif %}
+<section class="band" aria-labelledby="how">
+  <div class="wrap">
+    <h2 id="how" class="section-title">Comment CartheX protège chaque achat</h2>
+    <p class="lede">Trois contrôles, dans cet ordre, avant qu’un article change de main.</p>
+    <ol class="steps">
+      <li class="step">
+        <h3>Un vrai numéro</h3>
+        <p>Chaque compte confirme un numéro tunisien par code SMS. Un numéro, une personne.</p>
+      </li>
+      <li class="step">
+        <h3>Une identité contrôlée</h3>
+        <p>Les vendeurs envoient leur carte d’identité. Un modérateur la vérifie, puis elle est supprimée.</p>
+      </li>
+      <li class="step">
+        <h3>Payé à la livraison</h3>
+        <p>Vous voyez l’article avant de payer. Pas d’avance, pas de virement à un inconnu.</p>
+      </li>
+    </ol>
+  </div>
+</section>
 {% endif %}
 {% endblock %}

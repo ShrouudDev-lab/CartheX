@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<div class="split">
+  <aside class="split__aside">
+    <img class="split__logo" src="{% static 'img/brand/lockup.webp' %}" width="900" height="670" alt="">
+    <div>
+      <h1>{% block aside_title %}{% endblock %}</h1>
+      <p>{% block aside_text %}{% endblock %}</p>
+    </div>
+    <ul class="reassure">
+      <li>Mot de passe jamais stocké en clair</li>
+      <li>Codes SMS valables 10 minutes, 5 essais</li>
+      <li>Connexion bloquée après plusieurs erreurs</li>
+    </ul>
+  </aside>
+  <section class="split__main">
+    <div class="split__form">
+      {% block form %}{% endblock %}
+    </div>
+  </section>
+</div>
+{% endblock %}

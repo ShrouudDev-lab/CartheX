@@ -1,6 +1,12 @@
-<h2>Historique</h2>
-<ul class="history">
-{% for e in events %}
-  <li><strong>{{ e.get_kind_display }}</strong> — {{ e.created_at|date:"d/m/Y H:i" }} · {{ e.actor.username }}{% if e.reason %}<br><em>{{ e.reason }}</em>{% endif %}</li>
-{% empty %}<li>Aucun événement.</li>{% endfor %}
-</ul>
+<section class="panel" aria-labelledby="history-title">
+  <h2 id="history-title">Historique du dossier</h2>
+  <ol class="timeline">
+  {% for e in events %}
+    <li>
+      <span class="timeline__what">{{ e.get_kind_display }}</span>
+      <span class="timeline__meta">le {{ e.created_at|date:"j F Y à H:i" }}{% if show_actor %}, par {{ e.actor.username }}{% endif %}</span>
+      {% if e.reason %}<p class="timeline__reason">{{ e.reason|linebreaksbr }}</p>{% endif %}
+    </li>
+  {% empty %}<li>Aucun événement.</li>{% endfor %}
+  </ol>
+</section>

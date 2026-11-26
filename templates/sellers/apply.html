@@ -1,11 +1,26 @@
 {% extends 'base.html' %}
 {% block title %}Devenir vendeur{% endblock %}
 {% block content %}
-<h1>Devenir vendeur</h1>
-{% if profile %}<p class="msg">Votre dossier précédent doit être renvoyé. Envoyez de nouveau vos documents.</p>{% endif %}
-<p>Pour protéger les acheteurs, un modérateur vérifie votre identité. Vos documents restent privés : seuls vous et les modérateurs peuvent les voir, et ils sont supprimés après la décision (délai de conservation à confirmer).</p>
-<form method="post" enctype="multipart/form-data">
-  {% include 'accounts/_form.html' %}
-  <button class="btn">Envoyer mon dossier</button>
-</form>
+<div class="wrap">
+  <div class="two-col">
+    <div>
+      <h1 class="page-title">Devenir vendeur vérifié</h1>
+      <p class="lede">Un modérateur compare votre pièce d’identité à votre compte. Une fois validé, le badge « Vendeur vérifié » apparaît sur votre page et sur vos annonces.</p>
+      {% if profile %}<div class="notice"><p>Votre dossier précédent doit être renvoyé : ajoutez de nouveau les deux faces de votre pièce.</p></div>{% endif %}
+      <form method="post" enctype="multipart/form-data" class="form section" novalidate>
+        {% include 'accounts/_form.html' %}
+        <div class="actions"><button class="button" type="submit">Envoyer mon dossier</button></div>
+      </form>
+    </div>
+    <aside class="panel panel--mint" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">Ce que deviennent vos documents</h2>
+      <ul class="timeline">
+        <li><span class="timeline__what">Stockés à part</span><span class="timeline__meta">Hors de tout dossier public, avec un nom de fichier aléatoire.</span></li>
+        <li><span class="timeline__what">Nettoyés</span><span class="timeline__meta">Les photos sont recréées : position GPS et données de l’appareil disparaissent.</span></li>
+        <li><span class="timeline__what">Vus par vous et les modérateurs</span><span class="timeline__meta">Chaque ouverture est enregistrée : qui, quand, depuis où.</span></li>
+        <li><span class="timeline__what">Supprimés</span><span class="timeline__meta">{{ retention_days|default:30 }} jours après la décision. L’historique reste, les images non.</span></li>
+      </ul>
+    </aside>
+  </div>
+</div>
 {% endblock %}

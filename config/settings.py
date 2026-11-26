@@ -21,10 +21,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'dev-only-change-me')
-
 # SECURITY WARNING: don't run with debug turned on in production!
+# Local development: DEBUG is on by default. In production set DJANGO_DEBUG=0.
 DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
+
+_DEV_SECRET_KEY = 'dev-only-change-me'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', _DEV_SECRET_KEY)
+if not DEBUG and SECRET_KEY == _DEV_SECRET_KEY:
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured('Set DJANGO_SECRET_KEY to a long random value when DJANGO_DEBUG=0.')
 
 ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
@@ -156,9 +161,29 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = os.environ.get('DJANGO_SSL_REDIRECT', '1') == '1'
+    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '3600'))  # raise to 31536000 once HTTPS is stable
+    SECURE_CONTENT_TYPE_NOSNIFF = True
 
 # Seller identity documents: stored OUTSIDE any public folder, served only through a permission-checked view.
 PRIVATE_MEDIA_ROOT = Path(os.environ.get('PRIVATE_MEDIA_ROOT', BASE_DIR / 'private_media'))
 ID_DOC_MAX_BYTES = 5 * 1024 * 1024
 # Days after a decision (approve/reject) before ID files are deleted. TO CONFIRM with INPDP rules / supervisor.
 ID_DOC_RETENTION_DAYS = 30
+
+
+# Throttling (accounts/throttle.py). Uses Django's cache. LocMemCache is per-process: use a shared cache
+# (Redis/Memcached/database) when running several server processes.
+CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
+LOGIN_MAX_FAILURES = 10          # per IP + username, per window
+LOGIN_WINDOW_SECONDS = 15 * 60
+RESET_MAX_REQUESTS = 5           # password-reset requests per IP, per window
+RESET_WINDOW_SECONDS = 60 * 60
+
+# Logging: console only. Never log phone numbers, SMS codes, passwords or document contents.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'std': {'format': '%(asctime)s %(levelname)s %(name)s %(message)s'}},
+    'handlers': {'console': {'class': 'logging.StreamHandler', 'formatter': 'std'}},
+    'root': {'handlers': ['console'], 'level': os.environ.get('DJANGO_LOG_LEVEL', 'INFO')},
+}

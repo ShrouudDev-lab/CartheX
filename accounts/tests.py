@@ -127,3 +127,60 @@ class NoPhoneAccountTests(TestCase):
         sms.assert_not_called()
         r = self.client.get('/')
         self.assertNotContains(r, 'vérifier mon téléphone')
+
+
+from django.core.cache import cache  # noqa: E402
+from django.test import override_settings  # noqa: E402
+
+
+class PhoneWithSpacesTests(TestCase):
+    data = {'username': 'spacey', 'email': '', 'password1': 'pw-Test-12345', 'password2': 'pw-Test-12345'}
+
+    def test_spaces_accepted(self):
+        for i, raw in enumerate(['22 123 456', '+216 22 123 457', '22.123.458', '0021622 123459']):
+            self.client.logout()
+            r = self.client.post(reverse('accounts:register'), {**self.data, 'username': f'u{i}', 'phone': raw})
+            self.assertEqual(r.status_code, 302, raw)
+        self.assertEqual(User.objects.get(username='u0').phone, '+21622123456')
+
+    def test_still_rejects_short_and_letters(self):
+        for raw in ['123 45', 'abcdefgh', '221234567']:
+            r = self.client.post(reverse('accounts:register'), {**self.data, 'phone': raw})
+            self.assertEqual(r.status_code, 200, raw)
+
+
+@override_settings(LOGIN_MAX_FAILURES=3, RESET_MAX_REQUESTS=2)
+class ThrottleTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = make_user(verified=True)
+
+    def test_login_blocked_after_failures(self):
+        url = reverse('accounts:login')
+        for _ in range(3):
+            self.assertEqual(self.client.post(url, {'username': 'sami', 'password': 'bad'}).status_code, 200)
+        # even the right password is refused while blocked
+        self.assertEqual(self.client.post(url, {'username': 'sami', 'password': 'pw-Test-12345'}).status_code, 429)
+
+    def test_other_username_not_blocked(self):
+        url = reverse('accounts:login')
+        for _ in range(3):
+            self.client.post(url, {'username': 'sami', 'password': 'bad'})
+        make_user(phone='+21622123999', name='leila')
+        r = self.client.post(url, {'username': 'leila', 'password': 'pw-Test-12345'})
+        self.assertEqual(r.status_code, 302)
+
+    def test_successful_login_resets_counter(self):
+        url = reverse('accounts:login')
+        for _ in range(2):
+            self.client.post(url, {'username': 'sami', 'password': 'bad'})
+        self.assertEqual(self.client.post(url, {'username': 'sami', 'password': 'pw-Test-12345'}).status_code, 302)
+        self.client.logout()
+        for _ in range(2):
+            self.assertEqual(self.client.post(url, {'username': 'sami', 'password': 'bad'}).status_code, 200)
+
+    def test_password_reset_throttled(self):
+        url = reverse('accounts:password_reset')
+        self.assertEqual(self.client.post(url, {'email': 'a@b.tn'}).status_code, 302)
+        self.assertEqual(self.client.post(url, {'email': 'a@b.tn'}).status_code, 302)
+        self.assertEqual(self.client.post(url, {'email': 'a@b.tn'}).status_code, 429)

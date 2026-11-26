@@ -6,7 +6,7 @@ from .models import User, normalize_phone, phone_validator
 
 class RegisterForm(UserCreationForm):
     phone = forms.CharField(
-        label='Téléphone', max_length=16, validators=[phone_validator],
+        label='Téléphone', max_length=24,
         help_text='Numéro tunisien à 8 chiffres. Un code SMS vous sera envoyé.',
     )
     email = forms.EmailField(label='E-mail', required=False)
@@ -16,7 +16,8 @@ class RegisterForm(UserCreationForm):
         fields = ('username', 'email', 'phone', 'password1', 'password2')
 
     def clean_phone(self):
-        phone = normalize_phone(self.cleaned_data['phone'])
+        phone = normalize_phone(self.cleaned_data['phone'])  # accepts spaces, dots, dashes
+        phone_validator(phone)
         if User.objects.filter(phone=phone).exists():
             raise forms.ValidationError('Ce numéro est déjà utilisé.')
         return phone

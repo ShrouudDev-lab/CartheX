@@ -1,0 +1,12 @@
+{
+  "name": "carthex-frontend",
+  "private": true,
+  "description": "Builds static/js/emblem3d.js (the rotating crescent and star). Run: npm install && npm run build",
+  "scripts": {
+    "build": "esbuild emblem3d.js --bundle --minify --format=esm --target=es2020 --legal-comments=none --outfile=../static/js/emblem3d.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "three": "^0.170.0"
+  }
+}

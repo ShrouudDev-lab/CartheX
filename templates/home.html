@@ -1,7 +1,8 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}La marketplace tunisienne des vendeurs vérifiés{% endblock %}
-{% block head_extra %}<link rel="preload" href="{% static 'img/brand/emblem-poster.webp' %}" as="image">{% endblock %}
+{% block head_extra %}<link rel="preload" href="{% static 'img/brand/emblem-poster.webp' %}" as="image">
+  <script type="module" src="{% static 'js/emblem3d.js' %}"></script>{% endblock %}
 {% block content %}
 <section class="hero{% if user.is_authenticated %} hero--fill{% endif %}" aria-labelledby="hero-title">
   <div class="hero__inner">
@@ -64,8 +65,8 @@
     <div class="hero__stage">
       <span class="orbit orbit--2" aria-hidden="true"></span>
       <span class="orbit" aria-hidden="true"></span>
-      <div class="emblem3d">
-        <img class="emblem3d__poster" src="{% static 'img/brand/emblem-poster.webp' %}" width="960" height="840" alt="Croissant et étoile de CartheX en métal poli">
+      <div class="emblem3d" data-emblem3d>
+        <img class="emblem3d__poster" src="{% static 'img/brand/emblem-poster.webp' %}" width="960" height="840" alt="Croissant et étoile de CartheX en métal poli, qui tournent sur eux-mêmes">
       </div>
     </div>
   </div>

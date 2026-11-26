@@ -1,6 +1,10 @@
+import io
 import shutil
 import tempfile
 from datetime import timedelta
+
+from django.core.cache import cache
+from PIL import Image
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
@@ -12,9 +16,15 @@ from accounts.models import User
 
 from .models import DocumentAccessLog, SellerDocument, SellerProfile, VerificationEvent
 
-PNG = b'\x89PNG\r\n\x1a\n' + b'0' * 200
-JPG = b'\xff\xd8\xff\xe0' + b'0' * 200
-PDF = b'%PDF-1.4 ' + b'0' * 200
+def _image(fmt, size=(64, 40)):
+    buf = io.BytesIO()
+    Image.new('RGB', size, (20, 90, 60)).save(buf, format=fmt)
+    return buf.getvalue()
+
+
+PNG = _image('PNG')
+JPG = _image('JPEG')
+PDF = b'%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n'
 TMP = tempfile.mkdtemp()
 
 
@@ -37,6 +47,11 @@ def submit(user, **kw):
 
 @override_settings(PRIVATE_MEDIA_ROOT=TMP)
 class Base(TestCase):
+    @classmethod
+    def _pre_setup(cls):
+        super()._pre_setup()
+        cache.clear()  # rate-limit counters must not leak between tests
+
     @classmethod
     def tearDownClass(cls):
         super().tearDownClass()
@@ -118,7 +133,7 @@ class DownloadTests(Base):
         self.client.force_login(self.owner)
         r = self.client.get(self.url)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r['Cache-Control'], 'private, no-store')
+        self.assertEqual(r['Cache-Control'], 'private, no-store, max-age=0')
         self.assertEqual(r['X-Content-Type-Options'], 'nosniff')
         b''.join(r.streaming_content)
         self.assertEqual(DocumentAccessLog.objects.filter(user=self.owner).count(), 1)
@@ -225,7 +240,8 @@ class RetentionTests(Base):
         call_command('purge_id_documents', stdout=open('/dev/null', 'w'))
         self.assertEqual(p.documents.count(), 2)  # not expired yet
         SellerProfile.objects.filter(pk=p.pk).update(docs_expire_at=timezone.now() - timedelta(seconds=1))
-        call_command('purge_id_documents', stdout=open('/dev/null', 'w'))
+        with self.captureOnCommitCallbacks(execute=True):
+            call_command('purge_id_documents', stdout=open('/dev/null', 'w'))
         self.assertEqual(p.documents.count(), 0)
         import os
         self.assertFalse(any(os.path.exists(x) for x in paths))

@@ -1,4 +1,5 @@
 from django.core.management.base import BaseCommand
+from django.db import transaction
 from django.utils import timezone
 
 from sellers.models import SellerProfile
@@ -16,6 +17,7 @@ class Command(BaseCommand):
         for profile in due:
             n = profile.documents.count()
             if not opts['dry_run']:
-                profile.delete_documents()
+                with transaction.atomic():
+                    profile.delete_documents()
             count += n
         self.stdout.write(f"{'Would delete' if opts['dry_run'] else 'Deleted'} {count} document(s).")

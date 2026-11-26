@@ -1,2 +1,4 @@
 Django>=5.2,<5.3
+Pillow>=11.0          # re-encodes ID photos: strips GPS/EXIF, destroys hidden payloads
+# redis>=5.0          # uncomment in production and set REDIS_URL (shared rate-limit counters)
 # psycopg[binary]>=3.2   # uncomment when you switch to PostgreSQL

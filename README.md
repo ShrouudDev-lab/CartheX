@@ -2,6 +2,27 @@
 
 Marketplace tunisienne de confiance. Pilot: Gafsa. Plan: see the "MVP Backlog and 12-Week Plan" doc.
 
+## Architecture
+```
+Browser ──:8080──> frontend (nginx, web/) ──/api/──> backend (gunicorn + Django, :8000) ──> db (PostgreSQL 16)
+                   └──────── frontend-net ────────┘  └──────────── backend-net ────────────┘
+```
+- `web/`: small single-page app (HTML, CSS, JavaScript, no framework) for reading and managing listings
+- `config/`: Django settings and URLs; `config/api_urls.py` maps `/api/`
+- `accounts/`, `sellers/`, `listings/`, `orders/`, `dashboard/`: Django apps (the server-rendered site on :8000)
+- `listings/api.py`: the JSON REST API used by `web/`
+
+Quick start with Docker: see [Run](#run-wsl2--ubuntu). Without Docker: see below.
+
+## Screenshots (`web/`)
+| Listings | Signed in as a seller |
+|---|---|
+| ![Listings](docs/screenshots/accueil.png) | ![Signed in](docs/screenshots/connecte.png) |
+
+| Form validation | Mobile |
+|---|---|
+| ![Validation](docs/screenshots/validation.png) | <img src="docs/screenshots/mobile.png" alt="Mobile" width="240"> |
+
 ## Run it (Windows / Mac / Linux)
 ```
 python -m venv .venv
@@ -179,6 +200,33 @@ curl -u sami:PASSWORD -H 'Content-Type: application/json' -X POST localhost:8080
   -d '{"title":"Samsung A54","description":"Comme neuf","category":1,"condition":"like_new","price":"900","city":"Gafsa"}'
 ```
 Basic auth is for the demo; serve behind HTTPS in production.
+
+### Request body (POST and PUT: all fields; PATCH: only the changed ones)
+| Field | Rule |
+|---|---|
+| `title` | text, 80 characters max |
+| `description` | text, 2000 characters max |
+| `category` | category id from `/api/categories/` |
+| `condition` | `new`, `like_new`, `good`, `fair` or `parts` |
+| `price` | 1 to 500000 DT, 3 decimals max |
+| `city` | governorate from `/api/categories/` |
+
+The minimum lengths (title 4, description 15) are checked by the `web/` form only; the API does not enforce them.
+
+`GET /api/listings/` returns `{"results": [...]}` (100 listings max). `category` filters by id.
+
+### Status codes
+| Code | Meaning |
+|---|---|
+| 200 / 201 / 204 | OK / created / deleted |
+| 400 | invalid body; per-field messages in `fields` |
+| 401 | missing or wrong credentials |
+| 403 | account is not a verified seller |
+| 404 | listing not found, or not yours |
+| 405 | method not allowed |
+| 409 | listing not on sale, or it has orders |
+| 429 | 20 listings per day reached |
+
 
 ## CI (GitHub Actions)
 `.github/workflows/ci.yml`: tests on PostgreSQL, then `docker compose build`, `up --wait` and HTTP checks. On `main`, images are pushed to Docker Hub if the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets are set.

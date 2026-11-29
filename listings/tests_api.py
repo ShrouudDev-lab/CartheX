@@ -93,3 +93,39 @@ class ListingAPITests(Base):
         self.assertEqual(self.client.get('/api/me/').status_code, 401)
         r = self.client.get('/api/me/', **auth(self.sami))
         self.assertEqual(r.json(), {'username': 'sami', 'is_verified_seller': True})
+
+    def test_search_and_category_filter(self):
+        phone = listing(self.sami, title='Nokia bleu')
+        listing(self.sami, title='Table en bois')
+        titles = [x['title'] for x in self.client.get('/api/listings/', {'q': 'nokia'}).json()['results']]
+        self.assertEqual(titles, ['Nokia bleu'])
+        results = self.client.get('/api/listings/', {'category': phone.category_id + 1}).json()['results']
+        self.assertEqual(results, [])
+
+    def test_categories_lists_form_choices(self):
+        data = self.client.get('/api/categories/').json()
+        self.assertTrue(data['results'])
+        self.assertIn('Gafsa', data['cities'])
+        self.assertIn('like_new', [c['value'] for c in data['conditions']])
+
+    def test_unknown_listing_is_404(self):
+        r = self.client.get('/api/listings/999999/')
+        self.assertEqual(r.status_code, 404)
+        self.assertIn('error', r.json())
+
+    def test_body_must_be_a_json_object(self):
+        for body in ('not json', '[1, 2]'):
+            r = self.client.post('/api/listings/', body, content_type='application/json', **auth(self.sami))
+            self.assertEqual(r.status_code, 400, body)
+
+    def test_malformed_basic_header_is_401(self):
+        r = self.client.get('/api/me/', HTTP_AUTHORIZATION='Basic not-base64!')
+        self.assertEqual(r.status_code, 401)
+
+    def test_unsupported_method_is_405(self):
+        self.assertEqual(self.client.delete('/api/listings/').status_code, 405)
+
+    def test_daily_listing_limit(self):
+        for i in range(20):
+            listing(self.sami, title=f'Article {i}')
+        self.assertEqual(self.post(payload(), **auth(self.sami)).status_code, 429)

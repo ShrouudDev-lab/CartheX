@@ -10,15 +10,70 @@ function say(text, bad) {
   el.className = bad ? 'error' : '';
 }
 
+const STATUS_MESSAGES = {
+  400: 'Certaines informations sont invalides.',
+  401: 'Identifiants refusés. Reconnectez-vous.',
+  403: 'Seuls les vendeurs vérifiés peuvent publier.',
+  404: 'Annonce introuvable.',
+  409: 'Action impossible : cette annonce est réservée, vendue ou liée à une commande.',
+  429: 'Limite quotidienne d’annonces atteinte. Réessayez demain.',
+};
+
+// Rules shown to the seller before the request is sent; the server stays the real judge.
+const RULES = {
+  title: (v) => (v.length < 4 ? 'Titre trop court (4 caractères minimum).' : ''),
+  description: (v) => (v.length < 15 ? 'Décrivez l’article (15 caractères minimum).' : ''),
+  category: (v) => (v ? '' : 'Choisissez une catégorie.'),
+  condition: (v) => (v ? '' : 'Choisissez un état.'),
+  price: (v) => {
+    const n = Number(v);
+    if (!v || !(n >= 1 && n <= 500000)) return 'Entrez un prix entre 1 et 500 000 DT.';
+    return /^\d+(\.\d{1,3})?$/.test(v) ? '' : '3 décimales maximum.';
+  },
+  city: (v) => (v ? '' : 'Choisissez un gouvernorat.'),
+};
+
+function setError(id, text) {
+  $(id + '-error').textContent = text;
+  $(id).setAttribute('aria-invalid', text ? 'true' : 'false');
+}
+
+function clearErrors() {
+  Object.keys(RULES).forEach((id) => setError(id, ''));
+  $('form-error').textContent = '';
+}
+
+function validate() {
+  let first = null;
+  for (const [id, rule] of Object.entries(RULES)) {
+    const text = rule($(id).value.trim());
+    setError(id, text);
+    if (text && !first) first = id;
+  }
+  if (first) $(first).focus();
+  return !first;
+}
+
+function countDescription() {
+  $('description-count').textContent = `${$('description').value.length} / 2000`;
+}
+
 async function api(path, options = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (auth) headers.Authorization = auth;
-  const res = await fetch('/api' + path, { ...options, headers });
+  let res;
+  try {
+    res = await fetch('/api' + path, { ...options, headers });
+  } catch {
+    throw new Error('Connexion au serveur impossible. Vérifiez votre réseau.');
+  }
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const fields = data.fields ? ' ' + Object.entries(data.fields).map(([k, v]) => `${k}: ${v.join(', ')}`).join(' | ') : '';
-    throw new Error((data.error || 'Erreur ' + res.status) + fields);
+    const error = new Error(STATUS_MESSAGES[res.status] || `Erreur du serveur (${res.status}). Réessayez.`);
+    error.status = res.status;
+    error.fields = data.fields;
+    throw error;
   }
   return data;
 }
@@ -52,7 +107,12 @@ async function load() {
     const data = await api('/listings/' + (q ? `?q=${q}` : ''));
     const box = $('listings');
     box.replaceChildren(...data.results.map(card));
-    if (!data.results.length) box.textContent = 'Aucune annonce.';
+    if (!data.results.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = q ? 'Aucune annonce ne correspond à votre recherche.' : 'Aucune annonce pour le moment.';
+      box.append(empty);
+    }
   } catch (e) { say(e.message, true); }
 }
 
@@ -66,6 +126,8 @@ function openEditor(l) {
   $('condition').value = l ? l.condition : $('condition').options[0].value;
   $('price').value = l ? l.price : '';
   $('city').value = l ? l.city : 'Gafsa';
+  clearErrors();
+  countDescription();
   $('title').focus();
 }
 
@@ -85,6 +147,7 @@ function showSession() {
 $('login-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const user = $('username').value.trim();
+  if (!user || !$('password').value) { say('Entrez votre identifiant et votre mot de passe.', true); return; }
   const token = 'Basic ' + btoa(unescape(encodeURIComponent(`${user}:${$('password').value}`)));
   auth = token;
   try {
@@ -92,7 +155,7 @@ $('login-form').addEventListener('submit', async (ev) => {
     if (!info.is_verified_seller) say('Connecté, mais seuls les vendeurs vérifiés peuvent publier.', true);
     me = user; sessionStorage.setItem('auth', auth); sessionStorage.setItem('me', me);
     $('password').value = ''; if (info.is_verified_seller) say('Connecté.'); showSession(); load();
-  } catch (e) { auth = null; say('Identifiants incorrects.', true); }
+  } catch (e) { auth = null; say(e.status === 401 ? 'Identifiants incorrects.' : e.message, true); }
 });
 
 $('logout').addEventListener('click', () => {
@@ -102,16 +165,29 @@ $('logout').addEventListener('click', () => {
 $('listing-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const id = $('listing-id').value;
+  clearErrors();
+  if (!validate()) return;
   const body = JSON.stringify({
-    title: $('title').value, description: $('description').value, category: Number($('category').value),
-    condition: $('condition').value, price: $('price').value, city: $('city').value,
+    title: $('title').value.trim(), description: $('description').value.trim(),
+    category: Number($('category').value), condition: $('condition').value,
+    price: $('price').value, city: $('city').value,
   });
+  $('save').disabled = true;   // no double publication on a double click
   try {
     await api(id ? `/listings/${id}/` : '/listings/', { method: id ? 'PUT' : 'POST', body });
     $('editor').hidden = true; say(id ? 'Annonce modifiée.' : 'Annonce publiée.'); load();
-  } catch (e) { say(e.message, true); }
+  } catch (e) {
+    for (const [field, messages] of Object.entries(e.fields || {})) {
+      if (field in RULES) setError(field, messages.join(' '));
+    }
+    $('form-error').textContent = e.message;
+  } finally {
+    $('save').disabled = false;
+  }
 });
 
+for (const id of Object.keys(RULES)) $(id).addEventListener('input', () => setError(id, ''));
+$('description').addEventListener('input', countDescription);
 $('cancel').addEventListener('click', () => { $('editor').hidden = true; });
 $('new').addEventListener('click', () => openEditor(null));
 $('search').addEventListener('input', () => { clearTimeout($('search')._t); $('search')._t = setTimeout(load, 250); });

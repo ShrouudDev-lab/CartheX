@@ -10,9 +10,9 @@
   <header>
     <h1>CartheX <small>annonces</small></h1>
     <div id="session">
-      <form id="login-form" autocomplete="off">
-        <input id="username" placeholder="Identifiant vendeur" required>
-        <input id="password" type="password" placeholder="Mot de passe" required>
+      <form id="login-form" autocomplete="off" novalidate>
+        <input id="username" placeholder="Identifiant vendeur" aria-label="Identifiant vendeur" required>
+        <input id="password" type="password" placeholder="Mot de passe" aria-label="Mot de passe" required>
         <button type="submit">Connexion</button>
       </form>
       <span id="whoami" hidden></span>
@@ -25,14 +25,42 @@
 
     <section id="editor" hidden>
       <h2 id="editor-title">Publier une annonce</h2>
-      <form id="listing-form">
+      <form id="listing-form" novalidate>
         <input type="hidden" id="listing-id">
-        <label>Titre <input id="title" maxlength="80" required></label>
-        <label>Description <textarea id="description" maxlength="2000" required></textarea></label>
-        <label>Catégorie <select id="category" required></select></label>
-        <label>État <select id="condition" required></select></label>
-        <label>Prix (DT) <input id="price" type="number" min="1" step="0.001" required></label>
-        <label>Gouvernorat <select id="city" required></select></label>
+        <div class="fields">
+        <div class="field wide">
+          <label for="title">Titre</label>
+          <input id="title" maxlength="80" aria-describedby="title-error" required>
+          <small id="title-error" class="field-error"></small>
+        </div>
+        <div class="field wide">
+          <label for="description">Description</label>
+          <textarea id="description" maxlength="2000" aria-describedby="description-error description-count" required></textarea>
+          <small id="description-count" class="hint"></small>
+          <small id="description-error" class="field-error"></small>
+        </div>
+        <div class="field">
+          <label for="category">Catégorie</label>
+          <select id="category" aria-describedby="category-error" required></select>
+          <small id="category-error" class="field-error"></small>
+        </div>
+        <div class="field">
+          <label for="condition">État</label>
+          <select id="condition" aria-describedby="condition-error" required></select>
+          <small id="condition-error" class="field-error"></small>
+        </div>
+        <div class="field">
+          <label for="price">Prix (DT)</label>
+          <input id="price" type="number" inputmode="decimal" min="1" max="500000" step="0.001" aria-describedby="price-error" required>
+          <small id="price-error" class="field-error"></small>
+        </div>
+        <div class="field">
+          <label for="city">Gouvernorat</label>
+          <select id="city" aria-describedby="city-error" required></select>
+          <small id="city-error" class="field-error"></small>
+        </div>
+        </div>
+        <p id="form-error" class="field-error" role="alert"></p>
         <div class="row">
           <button type="submit" id="save">Enregistrer</button>
           <button type="button" id="cancel" class="secondary">Annuler</button>
@@ -42,7 +70,7 @@
 
     <section>
       <div class="row">
-        <input id="search" type="search" placeholder="Rechercher une annonce…">
+        <input id="search" type="search" placeholder="Rechercher une annonce…" aria-label="Rechercher une annonce">
         <button id="new" type="button" hidden>+ Nouvelle annonce</button>
       </div>
       <div id="listings" class="grid"></div>

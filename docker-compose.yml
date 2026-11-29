@@ -1,0 +1,66 @@
+# CartheX — full stack: PostgreSQL + Django REST API + nginx frontend.
+# Start everything with:  docker compose up -d
+name: carthex
+
+services:
+  db:
+    image: postgres:16-alpine            # official image
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-carthex}
+      POSTGRES_USER: ${POSTGRES_USER:-carthex}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-carthex_dev_password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data  # data survives container removal
+    networks: [backend-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: .
+    image: carthex-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-change-me-in-env-file-this-demo-key-is-long-enough-0123456789abcdef}
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend
+      DJANGO_SSL_REDIRECT: "0"           # plain HTTP for the local demo; enable behind HTTPS
+      DJANGO_HSTS_SECONDS: "0"
+      POSTGRES_DB: ${POSTGRES_DB:-carthex}
+      POSTGRES_USER: ${POSTGRES_USER:-carthex}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-carthex_dev_password}
+      POSTGRES_HOST: db
+      MEDIA_ROOT: /data/media
+      PRIVATE_MEDIA_ROOT: /data/private_media
+    ports:
+      - "8000:8000"                      # API + Django admin
+    volumes:
+      - media:/data/media
+      - private_media:/data/private_media
+    networks: [backend-net, frontend-net]
+
+  frontend:
+    build: ./web
+    image: carthex-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8080:80"                        # open http://localhost:8080
+    networks: [frontend-net]
+
+networks:
+  backend-net:                           # db <-> backend only
+  frontend-net:                          # frontend <-> backend
+
+volumes:
+  pgdata:
+  media:
+  private_media:

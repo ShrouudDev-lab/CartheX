@@ -133,3 +133,52 @@ Run `python manage.py check --deploy` until it is clean. Set:
 | `SECURITY_CONTACT` | address shown in `/.well-known/security.txt` |
 
 In nginx also set `client_max_body_size 22m;` (5 listing photos) and serve `MEDIA_ROOT` at `/media/` (only `listings/` lives there; ID documents stay in `PRIVATE_MEDIA_ROOT`). Run `purge_id_documents` daily (cron). Turn on 2-factor login for staff before opening to the public (not built yet).
+
+---
+
+# DevOps mini-project: Docker Compose
+
+Three containers, one command:
+
+| Service | Image | Role | Port |
+|---|---|---|---|
+| `db` | `postgres:16-alpine` (official) | PostgreSQL, data in volume `pgdata` | internal only |
+| `backend` | built from `./Dockerfile` | Django + gunicorn, REST API under `/api/` | 8000 |
+| `frontend` | built from `./web/Dockerfile` | nginx serving the SPA, proxies `/api/` to the backend | 8080 |
+
+Networks: `backend-net` (db ↔ backend) and `frontend-net` (frontend ↔ backend). The database is not reachable from the frontend.
+
+## Run (WSL2 / Ubuntu)
+```
+cp .env.example .env          # then edit the passwords / secret key
+docker compose up -d --build
+docker compose ps             # all three "healthy"
+docker compose logs -f backend
+```
+Open http://localhost:8080. Demo data (sellers, listings; password of your choice, throwaway database only):
+```
+docker compose exec backend python manage.py seed_demo --force --password "Choose-A-Password-1"
+```
+Then sign in on the page as `sami` (verified seller) and create, edit and delete listings.
+Stop: `docker compose down` (data kept) or `docker compose down -v` (data erased).
+
+## REST API
+| Method | URL | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/health/` | none | health check (queries the database) |
+| GET | `/api/categories/` | none | categories, cities, conditions |
+| GET | `/api/listings/?q=&category=` | none | **R**ead: list public listings |
+| GET | `/api/listings/<id>/` | none | **R**ead: one listing |
+| POST | `/api/listings/` | Basic, verified seller | **C**reate |
+| PUT / PATCH | `/api/listings/<id>/` | Basic, owner | **U**pdate |
+| DELETE | `/api/listings/<id>/` | Basic, owner | **D**elete |
+| GET | `/api/me/` | Basic | who am I |
+
+```
+curl -u sami:PASSWORD -H 'Content-Type: application/json' -X POST localhost:8080/api/listings/ \
+  -d '{"title":"Samsung A54","description":"Comme neuf","category":1,"condition":"like_new","price":"900","city":"Gafsa"}'
+```
+Basic auth is for the demo; serve behind HTTPS in production.
+
+## CI (GitHub Actions)
+`.github/workflows/ci.yml`: tests on PostgreSQL, then `docker compose build`, `up --wait` and HTTP checks. On `main`, images are pushed to Docker Hub if the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets are set.

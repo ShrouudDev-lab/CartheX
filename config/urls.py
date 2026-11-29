@@ -20,6 +20,7 @@ urlpatterns = [
     path('commandes/', include('orders.urls')),
     path('tableau-de-bord/', include('dashboard.urls')),
     path('espace/', space, name='space'),
+    path('api/', include('config.api_urls')),
 ]
 
 if settings.SERVE_MEDIA:

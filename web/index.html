@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CartheX — Annonces</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>CartheX <small>annonces</small></h1>
+    <div id="session">
+      <form id="login-form" autocomplete="off">
+        <input id="username" placeholder="Identifiant vendeur" required>
+        <input id="password" type="password" placeholder="Mot de passe" required>
+        <button type="submit">Connexion</button>
+      </form>
+      <span id="whoami" hidden></span>
+      <button id="logout" type="button" hidden>Déconnexion</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="message" role="status"></p>
+
+    <section id="editor" hidden>
+      <h2 id="editor-title">Publier une annonce</h2>
+      <form id="listing-form">
+        <input type="hidden" id="listing-id">
+        <label>Titre <input id="title" maxlength="80" required></label>
+        <label>Description <textarea id="description" maxlength="2000" required></textarea></label>
+        <label>Catégorie <select id="category" required></select></label>
+        <label>État <select id="condition" required></select></label>
+        <label>Prix (DT) <input id="price" type="number" min="1" step="0.001" required></label>
+        <label>Gouvernorat <select id="city" required></select></label>
+        <div class="row">
+          <button type="submit" id="save">Enregistrer</button>
+          <button type="button" id="cancel" class="secondary">Annuler</button>
+        </div>
+      </form>
+    </section>
+
+    <section>
+      <div class="row">
+        <input id="search" type="search" placeholder="Rechercher une annonce…">
+        <button id="new" type="button" hidden>+ Nouvelle annonce</button>
+      </div>
+      <div id="listings" class="grid"></div>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

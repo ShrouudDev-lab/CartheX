@@ -6,3 +6,4 @@ db.sqlite3
 media/
 private_media/
 frontend/node_modules/
+staticfiles/

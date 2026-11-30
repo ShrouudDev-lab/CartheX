@@ -182,3 +182,19 @@ Basic auth is for the demo; serve behind HTTPS in production.
 
 ## CI (GitHub Actions)
 `.github/workflows/ci.yml`: tests on PostgreSQL, then `docker compose build`, `up --wait` and HTTP checks. On `main`, images are pushed to Docker Hub if the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets are set.
+
+## Monitoring and logs (bonus)
+Optional services, started with a Compose profile so the normal `docker compose up -d` still runs only the three required containers:
+```
+docker compose --profile monitoring up -d
+```
+| Service | Role | URL |
+|---|---|---|
+| `cadvisor` | CPU, memory and network of each container | internal |
+| `postgres-exporter` | PostgreSQL metrics (connections, size, transactions) | internal |
+| `prometheus` | collects and stores the metrics | http://localhost:9090 (Status → Targets) |
+| `loki` + `promtail` | collect the logs of every container through the Docker socket | internal |
+| `grafana` | dashboards and log search | http://localhost:3000 |
+
+Grafana login: `admin` / `admin` (set `GRAFANA_PASSWORD` in `.env` to change it). The dashboard **CartheX - Conteneurs, PostgreSQL et logs** opens by default: CPU, RAM and network per container, PostgreSQL panels, and live backend logs. Logs can also be searched in **Explore → Loki** with `{service="backend"}`.
+Config files: `monitoring/` (Prometheus, Loki, Promtail, Grafana provisioning and the dashboard JSON).
